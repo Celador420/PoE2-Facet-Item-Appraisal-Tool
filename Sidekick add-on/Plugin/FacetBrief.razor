@@ -1,0 +1,149 @@
+@using global::FacetLink
+@using Sidekick.Modules.Items.FacetLink
+@using Sidekick.Game.Parser.Items
+@using Sidekick.Modules.Items.Trade
+@implements IDisposable
+
+@if (current is { } brief)
+{
+    <section class="fc-wrap" aria-label="Facet appraisal">
+        <style>
+        .fc-wrap{--fc-mint:#8ce6d0;--fc-muted:#b8c5d6;--fc-edge:#374554;container-type:inline-size;margin:2px 0 12px;color:#f0f4fa;font:normal 14px/1.35 "Segoe UI",sans-serif;text-align:left;background:#18202a;border:1px solid var(--fc-edge);border-radius:8px;overflow:hidden}
+        .fc-wrap *{box-sizing:border-box}
+        .fc-wrap details>summary::-webkit-details-marker{display:none}
+        .fc-wrap summary{display:flex;align-items:center;gap:12px;list-style:none;padding:9px 12px;cursor:pointer;background:#202936}
+        .fc-wrap summary:focus-visible{outline:2px solid var(--fc-mint);outline-offset:-3px}
+        .fc-wrap summary:hover{background:#263242}
+        .fc-wrap .fc-brand{display:inline-flex;align-items:center;gap:6px;color:var(--fc-mint);font-weight:650;font-size:14px}
+        .fc-wrap .fc-title{font-size:15px;line-height:20px;font-weight:650}
+        .fc-wrap .fc-toggle{margin-left:auto;color:var(--fc-muted);font-size:12px;white-space:nowrap}
+        .fc-wrap .fc-toggle::before{content:'Show  ▾'}
+        .fc-wrap details[open] .fc-toggle::before{content:'Hide  ▴'}
+        .fc-wrap .fc-item{flex:1;min-width:0;color:#a6b6c8;font-size:12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+        .fc-wrap .fc-note{padding:9px 12px 0;color:#e3eaf3;overflow-wrap:anywhere}
+        .fc-wrap .fc-note:last-child{padding-bottom:10px}
+        .fc-wrap .fc-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px 11px 11px}
+        .fc-wrap .fc-facts>div{background:#243042;border-radius:5px;padding:7px 10px 8px;min-width:0;overflow-wrap:anywhere}
+        .fc-wrap small,.fc-wrap .fc-sub{display:block;color:var(--fc-muted);font-size:12px;line-height:1.35}
+        .fc-wrap strong{display:block;font-weight:650;font-size:15px;margin:2px 0}
+        .fc-wrap .fc-strong{color:var(--fc-mint)}
+        .fc-wrap .fc-focus{display:flex;flex-flow:row wrap;align-items:baseline;gap:6px 12px;font-size:12px;color:var(--fc-muted);padding:0 12px 10px}
+        .fc-wrap .fc-focus span{display:inline-flex;gap:5px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+        .fc-wrap .fc-focus b{color:var(--fc-mint);font-weight:600;white-space:nowrap}
+        .fc-wrap .fc-price{padding:0 12px 9px;color:#c7d7e9;line-height:1.45;font-size:12.5px;overflow-wrap:anywhere}
+        .fc-wrap .fc-price.fc-advice{color:var(--fc-mint)}
+        .fc-wrap .fc-price summary{display:inline;padding:0 0 0 4px;color:#9fc6ed;background:none;font:inherit;text-decoration:underline;text-underline-offset:2px}
+        .fc-wrap .fc-price details{display:inline}
+        .fc-wrap .fc-price p{margin:5px 0 1px;color:#c7d7e9}
+        .fc-wrap .fc-warn{color:#f5c984;font-size:12px;padding:0 12px 10px}
+        .fc-wrap .fc-stats{color:#b4cbe0;font-size:12px;padding:0 12px 10px}
+        .fc-wrap .fc-version{font-size:11px;color:#aabed2;order:3;white-space:nowrap;margin-left:auto}
+@@container(max-width:680px){.fc-wrap .fc-version{display:none}}
+@@container(max-width:570px){.fc-wrap .fc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.fc-wrap .fc-item{display:none}}
+        @@container(max-width:320px){.fc-wrap .fc-brand svg{display:none}.fc-wrap .fc-toggle{font-size:11px}.fc-wrap summary{gap:6px;padding:7px}.fc-wrap .fc-facts>div{padding:6px}.fc-wrap .fc-facts{padding:6px}}
+        </style>
+        <details open>
+            <summary title="Collapse or expand the Facet assessment"><span class="fc-version">@Release.Partner</span>
+                <span class="fc-brand"><svg width="18" height="16" viewBox="0 0 24 20" fill="none" aria-hidden="true"><path d="M1 6 6 1H18L23 6 12 19Z" fill="#57cdc5"/><path d="M1 6H23M6 1L12 19 18 1M9 6 12 1 15 6" stroke="#132431" stroke-width="1.25"/></svg>@Release.App</span>
+                <span class="fc-title" style="color:@Color(evidence?.Suggested==true?"mint":brief.Tone)">@(evidence?.Suggested==true?"Try "+evidence.Price.Value:brief.Title)</span>
+                <span class="fc-item" title="@brief.Meta">@brief.Name</span>
+                <span class="fc-toggle"></span>
+            </summary>
+            <div class="fc-note">@(evidence?.Suggested==true&&brief.Title!="Keep for a price check"?brief.Title+" · ":"")@brief.Reason</div>
+            @if (brief.Metrics.Length>0)
+            {
+                <div class="fc-facts">
+                    @for (var index=0;index<brief.Metrics.Length;index++)
+                    {
+                        var metric=evidence!=null&&index==2?evidence.Confidence:evidence!=null&&index==3?evidence.Price:brief.Metrics[index];
+                        <div title="@(index>1?evidence?.Details:null)">
+                            <small>@metric.Label</small>
+                            <strong class="@(metric.Strong?"fc-strong":"")">@metric.Value</strong>
+                            <span class="fc-sub">@(index==3&&evidence?.Suggested==true?"Similar listings":metric.Hint)</span>
+                        </div>
+                    }
+                </div>
+                @if(evidence is { Note.Length:>0 } asks)
+                {
+                    <div class="fc-price @(asks.Suggested?"fc-advice":"")">
+                        @if (!asks.Suggested){@asks.Note}
+                        else if (brief.Basis?.Catalyst==true){<span>Check catalyst quality.</span>}
+                        else {<span>Based on asking prices.</span>}
+                        <details><summary>How it works</summary>
+                            <p>@asks.Details</p>
+                        </details>
+                    </div>
+                }
+                @if (brief.Focus.Length>0)
+                {
+                    <div class="fc-focus" title="Facet's comparison choices. Use Undo Facet stats to restore your usual checks.">
+                        <span>@(brief.Basis?.Catalyst==true?"Sidekick rolls · catalyst":"Suggested filters")</span>
+                        @foreach(var f in brief.Focus){<span>@f.Label <b>@f.Threshold</b></span>}
+                    </div>
+                }
+                else if (brief.Basis?.Catalyst==true)
+                {
+                    <div class="fc-warn">Catalyst quality can change rolls. Select the matching stats manually.</div>
+                }
+                @if (brief.Properties is {Length:>0} totals)
+                {
+                    <div class="fc-stats">@(brief.Caution==null?"Compare totals":"Check manually") · @string.Join(" · ",totals)</div>
+                }
+                else if (brief.Focus.Length==0 && brief.Stats.Length>0 && brief.Stats!=brief.Reason)
+                {
+                    <div class="fc-stats">@brief.Stats</div>
+                }
+                @if (brief.Caution!=null){<div class="fc-warn">@brief.Caution</div>}
+            }
+        </details>
+    </section>
+}
+
+@code {
+    [Parameter] public required Task<Brief> Reply {get;set;}
+    [Parameter] public Item? Subject {get;set;}
+    [Parameter] public TradeService? Offers {get;set;}
+    private Brief? current;
+    private AskCard? evidence;
+    private TradeService? subscribed;
+    private Task<Brief>? active;
+    private bool disposed;
+    private static string Color(string tone)=>tone switch{
+        "mint"=>"#8ce6d0","gold"=>"#f5c984","sky"=>"#99cbff","lilac"=>"#cbb6ff",_=>"#d5deeb"};
+    protected override async Task OnParametersSetAsync(){
+        if(subscribed!=Offers){
+            if(subscribed!=null)subscribed.Changed-=Refresh;
+            subscribed=Offers;
+            if(subscribed!=null)subscribed.Changed+=Refresh;
+        }
+        var pending=Reply;
+        if(active!=pending){current=null;evidence=null;active=pending;}
+        var answer=await pending;
+        if(disposed||pending!=active)return;
+        current=answer;
+        if(Subject!=null){
+            try{current=StatPlan.ForItem(Subject,answer);}catch(Exception){current=answer;}
+        }
+        ReadAsks();
+    }
+    private void ReadAsks(){
+        evidence=null;
+        if(current==null||Subject==null||Offers==null)return;
+        try{evidence=AskEvidence.Read(Subject,current,Offers,DateTimeOffset.UtcNow);}
+        catch(Exception){
+            evidence=new AskCard(new("Price confidence","—","Check manually"),
+                new("Asking price","Unavailable","Check listings"),"","");
+        }
+    }
+    private void Refresh(){
+        if(!disposed)_=InvokeAsync(()=>{
+            if(disposed)return;
+            ReadAsks();
+            StateHasChanged();
+        });
+    }
+    public void Dispose(){
+        disposed=true;
+        if(subscribed!=null)subscribed.Changed-=Refresh;
+    }
+}

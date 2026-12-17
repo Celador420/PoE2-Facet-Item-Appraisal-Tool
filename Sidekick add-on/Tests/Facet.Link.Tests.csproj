@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Facet.Link.Tests</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+    <Stock>../Vendor/Stock/current</Stock>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(Stock)/_data/poe2/*.json" Link="_data/poe2/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="$(Stock)/_data/poe2/en/*.json" Link="_data/poe2/en/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="$(Stock)/Velopack.dll" Private="true"/>
+    <ProjectReference Include="../Build/Module/Sidekick.Modules.Items.csproj" />
+    <Reference Include="$(Stock)/Sidekick.*.dll" Exclude="$(Stock)/Sidekick.Modules.Items.dll;$(Stock)/Sidekick.Web.dll" Private="true"/>
+    <Reference Include="$(Stock)/Blazicons*.dll;$(Stock)/Blazor-ApexCharts.dll;$(Stock)/FuzzySharp.dll;$(Stock)/Microsoft.EntityFrameworkCore*.dll;$(Stock)/Microsoft.Data.Sqlite.dll" Private="true"/>
+  </ItemGroup>
+</Project>

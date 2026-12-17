@@ -1,0 +1,1 @@
+A Windows companion for Path of Exile 2 that highlights useful item rolls, selects Sidekick trade filters and shows asking prices on a floating card.

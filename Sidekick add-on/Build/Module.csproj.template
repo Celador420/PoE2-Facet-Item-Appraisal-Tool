@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Sidekick.Modules.Items</AssemblyName>
+    <RootNamespace>Sidekick.Modules.Items</RootNamespace>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <InformationalVersion>1.0.0+facet.local.0.5.0.sidekick.2026.12.6</InformationalVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <SharedLocalizationResources>UiResources</SharedLocalizationResources>
+    <LocalizationCultures>fr,ko</LocalizationCultures>
+    <Stock>../../Vendor/Stock/current</Stock>
+    <DebugType>embedded</DebugType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="$(Stock)/Sidekick.*.dll" Exclude="$(Stock)/Sidekick.Modules.Items.dll;$(Stock)/Sidekick.Web.dll" Private="false"/>
+    <Reference Include="$(Stock)/Blazicons*.dll;$(Stock)/Blazor-ApexCharts.dll;$(Stock)/Microsoft.EntityFrameworkCore*.dll;$(Stock)/Microsoft.Data.Sqlite.dll;$(Stock)/FuzzySharp.dll" Private="false"/>
+    <ProjectReference Include="../Generator/Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <AdditionalFiles Include="**/*.resx" Exclude="bin/**;obj/**" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="ProjectDir" />
+    <CompilerVisibleProperty Include="SharedLocalizationResources" />
+    <CompilerVisibleProperty Include="LocalizationCultures" />
+    <InternalsVisibleTo Include="Facet.Link.Tests"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,151 @@
+using FacetLink;
+using Sidekick.Game;
+using Sidekick.Game.Parser.Filters.Types;
+using Sidekick.Game.Parser.Items;
+using Sidekick.Game.Parser.Properties.Definitions;
+using Sidekick.Game.Parser.Stats;
+using Sidekick.Game.Parser.Trade.Requests;
+using Sidekick.Game.Parser.Trade.Requests.Filters;
+using TradeFilter=Sidekick.Game.Parser.Filters.Types.TradeFilter;
+namespace Sidekick.Modules.Items.FacetLink;
+
+// Apply a reversible choice to a single item, including one requested by a hotkey.
+// No price request or saved settings. Resolve by ID using Sidekick's own in-memory filter model.
+public sealed class StatPlan
+{
+    private sealed record Choice(StatFilter Filter,Comparison Cue);
+    private readonly TradeFilter[] fields;
+    private readonly List<(TradeFilter Field,int Minimum)> totals=[];
+    internal int TotalCount=>totals.Count;
+    // The local damage roll has already been replaced by a total in Facet.
+    // Send it as a native property only when its class and units match. Never
+    // overwrite a manually enabled range. Undo restores even unchecked ranges.
+    internal bool IncludeTotals(List<TradeFilter> filters,Brief reply){
+        if(reply.Totals is not {Length:>0} requests)return true;
+        if(requests.Length>5||requests.Select(x=>x.Property).Distinct().Count()!=requests.Length)return false;
+        var controls=Flatten(filters).ToList();
+        var changes=new List<(TradeFilter,int)>();
+        foreach(var request in requests){
+            TradeFilter? control=request.Property switch{
+                "pdps"=>controls.OfType<PhysicalDpsFilter>().SingleOrDefault(),
+                "edps"=>controls.OfType<ElementalDpsFilter>().SingleOrDefault(),
+                "ar"=>controls.OfType<ArmourFilter>().SingleOrDefault(),
+                "ev"=>controls.OfType<EvasionRatingFilter>().SingleOrDefault(),
+                "es"=>controls.OfType<EnergyShieldFilter>().SingleOrDefault(),
+                _=>null
+            };
+            var min=request.Minimum;
+            double actual=control switch{
+                IntPropertyFilter i=>i.Value,
+                DoublePropertyFilter d=>d.Value,
+                _=>0
+            };
+            if(control==null||!double.IsFinite(actual)||min<=0||min>actual+1||min<actual*.60)return false;
+            if(!control.Checked)changes.Add((control,min));
+        }
+        totals.AddRange(changes);
+        return true;
+    }
+    private readonly Choice[] chosen;
+    private readonly ExpandableFilter[] groups;
+    private Action? restore;
+    internal int Count=>chosen.Length;
+    internal bool Applied=>restore!=null;
+    private StatPlan(TradeFilter[] all,Choice[] choices){
+        fields=all.Where(f=>f is StatFilter or PseudoFilter).ToArray();
+        chosen=choices;
+        groups=all.OfType<ExpandableFilter>().Where(g=>Flatten(g.Filters).Any(x=>choices.Any(c=>c.Filter==x))).ToArray();
+    }
+    private static IEnumerable<TradeFilter> Flatten(IEnumerable<TradeFilter> roots){
+        foreach(var entry in roots){
+            yield return entry;
+            if(entry is ExpandableFilter group)
+                foreach(var nested in Flatten(group.Filters))yield return nested;
+        }
+    }
+    // For catalyst jewellery Facet can name the important affixes but cannot
+    // reconstruct the unboosted roll. Use only a single exact native definition
+    // and the values Sidekick actually put in its own stat controls.
+    internal static Brief ForItem(Item item,Brief reply){
+        if(reply.Basis is not {Catalyst:true, Limit:null, NativeStats.Length:>=2} basis||
+           reply.Focus.Length!=0||reply.Caution!=null||item.Game!=GameType.Poe2||
+           item.Properties.Rarity!=Rarity.Rare||item.Properties.Unidentified||
+           !string.Equals(item.Type,basis.Base,StringComparison.OrdinalIgnoreCase))return reply;
+        var cues=new List<Comparison>();
+        foreach(string id in basis.NativeStats){
+            var rows=item.Stats.Where(s=>s.Category==StatCategory.Explicit&&s.HasTradeSupport&&s.HasValues&&
+                s.Definitions.Count==1&&!s.Definitions[0].MatchedFuzzily&&s.Definitions[0].TradeIds?.Contains(id)==true).ToArray();
+            if(rows.Length!=1)return reply;
+            var stat=rows[0];
+            if(stat.Values.Any(v=>!double.IsFinite(v)||v<=0||v>100000)||stat.Values.Count is <1 or >2||
+                stat.Values.Count==2&&!stat.Text.StartsWith("Adds ",StringComparison.OrdinalIgnoreCase))return reply;
+            double v=stat.AverageValue;
+            double min=stat.Values.Count==2||v!=Math.Floor(v)?Math.Round(v*.9,2):Math.Max(1,Math.Floor(v*.9));
+            if(min<=0)return reply;
+            cues.Add(new(stat.Text,"Min "+min.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture),id,min,null));
+        }
+        return reply with {Focus=cues.ToArray()};
+    }
+    private static bool Exact(StatFilter row,Item item,Comparison cue,bool nativeRange){
+        var s=row.Stat;
+        bool relic=cue.StatId.StartsWith("sanctum.stat_",StringComparison.Ordinal);
+        if(!s.HasTradeSupport||s.Category!=(relic?StatCategory.Sanctum:StatCategory.Explicit)||s.Definitions.Count==0||
+           s.Definitions.Any(d=>d.MatchedFuzzily||d.TradeIds?.Any(t=>t.Contains('#'))==true))return false;
+        if(!s.Definitions.Any(d=>d.TradeIds?.Contains(cue.StatId)==true))return false;
+        if((cue.Minimum!=null||cue.Maximum!=null)&&(!s.HasValues||s.Values.Count!=1&&!(nativeRange&&s.Values.Count==2&&s.Text==cue.Label&&s.Text.StartsWith("Adds ",StringComparison.OrdinalIgnoreCase))))return false;
+        var probe=new StatFilter(s,item.Game){Checked=true,Min=cue.Minimum,Max=cue.Maximum};
+        var q=new Query();
+        probe.PrepareTradeRequest(q,item);
+        if(q.Stats.Count!=1)return false;
+        var group=q.Stats[0];
+        if(group.Filters.Count(x=>x.Id==cue.StatId)!=1||
+           group.Filters.Any(f=>f.Value is not {Option:null} v||v.Min!=cue.Minimum||v.Max!=cue.Maximum))return false;
+        if(group.Type==StatType.And)return group.Filters.Count==1;
+        // One displayed line may have local and global IDs. Sidekick expresses this
+        // as a one-of set. Keep that row's native meaning when the full text,
+        // numeric roll, single exact definition and requested ID all agree.
+        return !relic&&group.Type==StatType.Count&&group.Value?.Min==1&&s.Definitions.Count==1&&
+            group.Filters.All(f=>f.Id?.StartsWith("explicit.stat_",StringComparison.Ordinal)==true)&&
+            string.Equals(s.Text.Trim(),cue.Label.Trim(),StringComparison.OrdinalIgnoreCase);
+    }
+    internal static StatPlan? Create(Item item,List<TradeFilter> filters,Brief reply){
+        var focus=reply.Focus;
+        if(item.Game!=GameType.Poe2||focus.Length is 0 or >4||reply.Caution!=null||
+           focus.Select(c=>c.StatId).Distinct(StringComparer.Ordinal).Count()!=focus.Length)return null;
+        var all=Flatten(filters).ToArray();
+        var choices=new List<Choice>();
+        foreach(var cue in focus){
+            if(!cue.StatId.StartsWith("explicit.stat_",StringComparison.Ordinal)&&!cue.StatId.StartsWith("sanctum.stat_",StringComparison.Ordinal))return null;
+            var hits=all.OfType<StatFilter>().Where(f=>Exact(f,item,cue,reply.Basis?.Catalyst==true)).ToArray();
+            if(hits.Length!=1||choices.Any(c=>c.Filter==hits[0]))return null;
+            choices.Add(new Choice(hits[0],cue));
+        }
+        return new StatPlan(all,choices.ToArray());
+    }
+    internal void Toggle(){
+        if(restore!=null){restore();restore=null;return;}
+        var checks=fields.Concat(groups).Concat(totals.Select(x=>x.Field)).Select(f=>(f,f.Checked)).ToArray();
+        var integers=totals.Select(x=>x.Field).OfType<IntPropertyFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
+        var doubles=totals.Select(x=>x.Field).OfType<DoublePropertyFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
+        var rolls=fields.OfType<StatFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
+        var pseudos=fields.OfType<PseudoFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
+        restore=()=>{
+            foreach(var x in checks)x.f.Checked=x.Checked;
+            foreach(var x in integers){x.f.Min=x.Min;x.f.Max=x.Max;}
+            foreach(var x in doubles){x.f.Min=x.Min;x.f.Max=x.Max;}
+            foreach(var x in rolls){x.f.Min=x.Min;x.f.Max=x.Max;}
+            foreach(var x in pseudos){x.f.Min=x.Min;x.f.Max=x.Max;}
+        };
+        foreach(var (f,min) in totals){
+            if(f is IntPropertyFilter i){i.Min=min;i.Max=null;}
+            if(f is DoublePropertyFilter d){d.Min=min;d.Max=null;}
+            f.Checked=true;
+        }
+        foreach(var f in fields)f.Checked=false;
+        foreach(var g in groups)g.Checked=true;
+        foreach(var c in chosen){
+            c.Filter.Min=c.Cue.Minimum;c.Filter.Max=c.Cue.Maximum;
+            c.Filter.Checked=true;
+        }
+    }
+}

@@ -1,0 +1,126 @@
+#Requires -Version 7.0
+# Compile in a new directory. No download, game input, profile access or installation step.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Kit,
+    [Parameter(Mandatory)][string]$Output,
+    [switch]$Portable
+)
+$ErrorActionPreference='Stop'
+$root=(Get-Item -LiteralPath $PSScriptRoot).FullName
+$kitRoot=(Get-Item -LiteralPath $Kit).FullName
+$work=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output).TrimEnd('\')
+if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Use 64-bit PowerShell 7 on Windows.'}
+if((Test-Path -LiteralPath $work) -or $work.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){
+    throw 'Choose a new, empty output path outside the source checkout.'
+}
+function Assert-BuildStep([string]$Step){
+    if($LASTEXITCODE -ne 0){throw "Build failed during $Step ($LASTEXITCODE)"}
+}
+function Confirm-ToolPublisher([string]$Path,[string]$Name){
+    $s=Get-AuthenticodeSignature -LiteralPath $Path
+    if($s.Status -ne 'Valid' -or !$s.SignerCertificate.Subject.Contains($Name)){throw "Verify the publisher of $Path."}
+}
+function Copy-BuildMember([string]$Base,[string]$File,[string]$Expected=''){
+    if([IO.Path]::IsPathRooted($File) -or $File -match '(^|[\\/])\.\.?([\\/]|$)|:'){throw 'Invalid input path.'}
+    $src=Get-Item -LiteralPath (Join-Path $Base $File)
+    if($src.PSIsContainer -or ($src.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unexpected link at $File"}
+    $target=[IO.Path]::GetFullPath((Join-Path $work $File))
+    if(!$target.StartsWith($work+'\',[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $target)){throw "Invalid destination for $File"}
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+    [IO.File]::Copy($src.FullName,$target,$false)
+    if($Expected -and (Get-FileHash -LiteralPath $target).Hash -ne $Expected){throw "Incorrect input version for $File"}
+}
+$python=(Get-Command python.exe -CommandType Application|Select-Object -First 1).Source
+$dotnet=(Get-Command dotnet.exe -CommandType Application|Select-Object -First 1).Source
+Confirm-ToolPublisher $python 'Python Software Foundation'
+Confirm-ToolPublisher $dotnet 'Microsoft Corporation'
+$inputs=Get-Content -LiteralPath (Join-Path $root 'build-inputs.json') -Raw |ConvertFrom-Json -AsHashtable
+if($inputs.Count -ne 163){throw 'Review the input inventory.'}
+foreach($entry in $inputs.GetEnumerator()){Copy-BuildMember $kitRoot $entry.Key $entry.Value}
+foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tests')){
+    foreach($file in Get-ChildItem -LiteralPath (Join-Path $root $dir) -File){
+        if($file.Extension -in '.cs','.csproj','.manifest','.razor' -and $file.Name -ne 'ReferenceBindings.cs'){Copy-BuildMember $root (Join-Path $dir $file.Name)}
+    }
+}
+foreach($file in @('Data\Facet.ico','Build\Test-Installed.ps1','Build\uninstaller.py','Build\Uninstall\Remove.cs',
+    'Sidekick add-on\NuGet.Config','Sidekick add-on\Verification\Publisher.json','Sidekick add-on\Verification\Upstream.json',
+    'Sidekick add-on\Build\Generator\Generator.csproj','Sidekick add-on\Build\Module.csproj.template',
+    'Sidekick add-on\Build\stage.py','Sidekick add-on\Build\package.py','Sidekick add-on\Build\vendor.py')){Copy-BuildMember $root $file}
+foreach($dir in @('Verification\Screens','Sidekick add-on\Verification\Preview')){[void][IO.Directory]::CreateDirectory((Join-Path $work $dir))}
+if($Portable){
+    foreach($part in @(
+        'Build/Share/Audit.py',
+        'Build/Share/Build.ps1',
+        'Build/Share/Entry.cs',
+        'Build/Share/Extract.ps1',
+        'Build/Share/Launch-test.ps1',
+        'Build/Share/Pair-test.ps1',
+        'Build/Share/Regression.json',
+        'Build/Share/Start here.html',
+        'Build/Share/package.py',
+        'Build/Share/pages.py',
+        'Build/Share/prepare.py',
+        'Catalogues/Build/engine.js',
+        'Catalogues/Build/preview.mjs',
+        'Catalogues/Build/tests.mjs',
+        'Catalogues/Build/ui.css',
+        'Catalogues/Build/view.js'
+    )) { Copy-BuildMember $root $part }
+}
+$saved=@{}
+foreach($var in @('DOTNET_ROOT','DOTNET_ROOT_X64','DOTNET_CLI_HOME','DOTNET_CLI_TELEMETRY_OPTOUT','DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE','DOTNET_NOLOGO','MSBUILDDISABLENODEREUSE','NUGET_PACKAGES')){
+    $saved[$var]=[Environment]::GetEnvironmentVariable($var)
+}
+Push-Location -LiteralPath $work
+try {
+    $env:DOTNET_NOLOGO='1'
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
+    $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE='1'
+    $env:MSBUILDDISABLENODEREUSE='1'
+    $env:NUGET_PACKAGES=Join-Path $work 'nuget-cache'
+    $env:DOTNET_CLI_HOME=Join-Path $work 'sdk-user'
+    $add=Join-Path $work 'Sidekick add-on'
+    & $python -B -X utf8 'Sidekick add-on/Build/vendor.py'
+    Assert-BuildStep 'publisher archives'
+    $sdk=Join-Path $add 'Vendor\sdk\dotnet.exe'
+    Confirm-ToolPublisher $sdk 'Microsoft Corporation'
+    $env:DOTNET_ROOT=Split-Path -LiteralPath $sdk
+    $env:DOTNET_ROOT_X64=$env:DOTNET_ROOT
+    if((& $sdk --version) -ne '10.0.405'){throw 'The verified item module requires SDK 10.0.405.'}
+    & $python -B -X utf8 'Sidekick add-on/Build/stage.py'
+    Assert-BuildStep 'item module patch'
+    $options=@('-c','Release','--nologo','-v:q','-nodeReuse:false','-p:UseSharedCompilation=false','-p:DebugType=none','-p:DebugSymbols=false')
+    & $sdk build 'Sidekick add-on/Tests/Facet.Link.Tests.csproj' @options
+    Assert-BuildStep 'Sidekick module and tests'
+    $env:DOTNET_ROOT=Split-Path -LiteralPath $dotnet
+    $env:DOTNET_ROOT_X64=$env:DOTNET_ROOT
+    & $dotnet restore 'Tests/Tests.csproj' --configfile 'Sidekick add-on/NuGet.Config' --nologo -v:q
+    Assert-BuildStep 'Windows desktop references'
+    & $dotnet build 'Tests/Tests.csproj' --no-restore @options
+    Assert-BuildStep 'desktop'
+    & './Tests/bin/Release/net8.0-windows/Tests.exe' --linked *> 'Sidekick add-on/Verification/Bridge.log'
+    Assert-BuildStep 'offline linked checks'
+    & $python -B -X utf8 'Sidekick add-on/Build/package.py'
+    Assert-BuildStep 'assemble separate edition'
+    & $dotnet publish 'Source/Facet.csproj' --no-restore @options -o 'App 0.4'
+    Assert-BuildStep 'publish desktop'
+    $app=Join-Path $work 'App 0.4'
+    $manifest=foreach($f in Get-ChildItem -LiteralPath $app -File -Recurse|Sort-Object FullName){
+        (Get-FileHash -LiteralPath $f.FullName).Hash+'  '+[IO.Path]::GetRelativePath($app,$f.FullName)
+    }
+    if($manifest.Count -ne 9){throw 'Unexpected application contents.'}
+    $manifest|Set-Content -LiteralPath 'Verification/App SHA256.txt' -Encoding utf8
+    & './Build/Test-Installed.ps1'
+    & $python -B -X utf8 'Build/uninstaller.py'
+    Assert-BuildStep 'uninstall inventory'
+    if($Portable){
+        & (Join-Path $PSHOME 'pwsh.exe') -NoProfile -File (Join-Path $work 'Build/Share/Build.ps1')
+        Assert-BuildStep 'portable release and isolated tests'
+    }
+    Write-Host "Verified the local build in $work"
+    Write-Host 'To launch it later, run ".\App 0.4\Facet.exe" with --sidekick from that directory.'
+} finally {
+    Pop-Location
+    foreach($var in $saved.Keys){[Environment]::SetEnvironmentVariable($var,$saved[$var])}
+}
