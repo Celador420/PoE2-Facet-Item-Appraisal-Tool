@@ -38,6 +38,9 @@ Confirm-ToolPublisher $dotnet 'Microsoft Corporation'
 $inputs=Get-Content -LiteralPath (Join-Path $root 'build-inputs.json') -Raw |ConvertFrom-Json -AsHashtable
 if($inputs.Count -ne 163){throw 'Review the input inventory.'}
 foreach($entry in $inputs.GetEnumerator()){Copy-BuildMember $kitRoot $entry.Key $entry.Value}
+# The pinned 0.5.0 input kit supplies the original guide.
+$guide=Join-Path $work 'Data/Guide.html'
+[IO.File]::WriteAllText($guide, [IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.5.1'))
 foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tests')){
     foreach($file in Get-ChildItem -LiteralPath (Join-Path $root $dir) -File){
         if($file.Extension -in '.cs','.csproj','.manifest','.razor' -and $file.Name -ne 'ReferenceBindings.cs'){Copy-BuildMember $root (Join-Path $dir $file.Name)}

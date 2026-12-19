@@ -94,7 +94,7 @@ internal sealed partial class Desk
         Small("Built-in catalogue",Mint,M(0,10,0,6)).AddTo(p);
         AddLine(p,$"Active offline  ·  {book.Bases.Count:N0} base tables  ·  {book.Rules.Length} additional pair rules  ·  {book.Jewels.Count} special jewels",Ink);
         AddLine(p,"Checks run on each supported item. An unidentified drop still needs identifying. Prices require separate evidence.");
-        AddLine(p,"Facet 0.5.0  ·  PoE 2 "+catalogue.Build+"  ·  PoB "+catalogue.Version+"  ·  Unofficial personal tool. Not affiliated with or endorsed by Grinding Gear Games.",Dim);
+        AddLine(p,"Facet 0.5.1  ·  PoE 2 "+catalogue.Build+"  ·  PoB "+catalogue.Version+"  ·  Unofficial personal tool. Not affiliated with or endorsed by Grinding Gear Games.",Dim);
         var content=Scroll(Box(p,Bg,0,M(24,22,22,22)));
         content.Tag="Preferences";
         center.Content=content;

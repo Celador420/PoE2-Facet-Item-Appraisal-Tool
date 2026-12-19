@@ -66,6 +66,7 @@ internal static partial class Check {
         string assembly=typeof(FacetBrief).Assembly.Location;
         Is(File.ReadAllBytes(assembly).AsSpan().SequenceEqual(File.ReadAllBytes("Build/Module/bin/Release/net10.0/Sidekick.Modules.Items.dll")),"tested assembly");
         Is(FacetSession.Connected,"paired session");
+        await TestPairedUpdates();
         Is(Environment.GetEnvironmentVariable(Wire.Variable)==null,"no further inheritance");
         Is(FacetSession.IsPoe2("Path of Exile 2")&&!FacetSession.IsPoe2("Path of Exile")&&!FacetSession.IsPoe2("Editor • Path of Exile 2"),"game title gate");
         var samples=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText("../Data/samples.json"))!;

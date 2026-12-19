@@ -1,10 +1,10 @@
-# Build Facet 0.5.0
+# Build Facet 0.5.1
 
-To run Facet, use the [Windows x64 ZIP](https://github.com/Celador420/Facet/releases/download/v0.5.0/Sidekick-Facet-0.5.0-SK2026.12.6-Windows-x64.zip). These steps are for a developer rebuilding the paired app.
+To run Facet, use the [Windows x64 ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip). These steps are for a developer rebuilding the paired app.
 
 ## Prepare a clean checkout
 
-Use the source at **v0.5.0** and the [matching build inputs](https://github.com/Celador420/Facet/releases/download/v0.5.0/Facet-0.5.0-build-inputs.zip) from this private release. Sign in to an account with repository access to download the assets. The release includes [SHA-256 checksums](https://github.com/Celador420/Facet/releases/download/v0.5.0/SHA256SUMS.txt). Keep both the kit and the resulting working directory private.
+Use the source at **v0.5.1** and the [matching build inputs](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-build-inputs.zip) from v0.5.0. These inputs are unchanged. Verify the kit against the [v0.5.0 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/SHA256SUMS.txt). The current Windows ZIP has separate [SHA-256 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/SHA256SUMS.txt). Keep both the kit and the resulting working directory private.
 
 Use Windows x64, PowerShell 7, a Microsoft-signed .NET 8 SDK with the Windows Desktop targeting pack and runtime, and 64-bit CPython 3.11 or newer from the Python Software Foundation. The portable tests also use Node.js with built-in WebSocket support, Microsoft Edge and the Microsoft C# compiler supplied with the Windows .NET Framework. Use short paths and fresh directories outside the checkout.
 
@@ -28,7 +28,7 @@ The [input inventory](../build-inputs.json) pins every file by SHA-256. It inclu
 
 - With `-Portable`, the verified player ZIP appears at the top of the output folder. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
 - Omit `-Portable` to build only the local development edition and run its integration checks. Read **Sidekick add-on/Verification/Bridge.log** and **Verification/App SHA256.txt** in the output.
-- After exiting other copies, run `& 'D:\FacetBuild\App 0.4\Facet.exe' --sidekick` to launch the paired development edition. The historical **App 0.4** folder keeps older launchers working. The displayed app version is 0.5.0.
+- After exiting other copies, run `& 'D:\FacetBuild\App 0.4\Facet.exe' --sidekick` to launch the paired development edition. The historical **App 0.4** folder keeps older launchers working. The displayed app version is 0.5.1.
 - The release checksum identifies the distributed archive. A new compilation can have a different hash. Share only the verified player ZIP. Other output directories contain test files and build tools.
 
 ## Integration map

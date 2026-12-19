@@ -54,7 +54,7 @@ internal sealed partial class Desk:Window
         try{Icon=System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(Settings.Data("Facet.ico")));}catch(Exception e) when(e is IOException or NotSupportedException or UnauthorizedAccessException){}
         if(!preview)LoadSaved();
         pasteButton=Btn("Paste item   Ctrl + V",Paste,Mint,Deep,"\uE77F",M(10,0),"Read one copied item from the clipboard");
-        var title=Row(Gem(36),Spacer(10),Txt("Facet",24,Ink,true),Spacer(6),Txt("0.5.0",12,Mint,true),Spacer(14),editionLabel);
+        var title=Row(Gem(36),Spacer(10),Txt("Facet",24,Ink,true),Spacer(6),Txt("0.5.1",12,Mint,true),Spacer(14),editionLabel);
         ShowPin();
         var buttons=Row(pinSlot,Btn("Examples",Home,Rail,Muted,"\uE8B7",null,"View example items"),Btn("Settings",SettingsView,Rail,Muted,"\uE713",M(4,0)),pasteButton);
         var header=Box(Cols((-1,title),(0,buttons)),Rail,0,M(21,13,22,13));

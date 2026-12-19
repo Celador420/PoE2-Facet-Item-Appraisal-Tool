@@ -39,7 +39,10 @@ if '--baseline' not in sys.argv:
     edit('StartupExtensions.cs','        services.AddSidekickInputHandler<PriceCheckItemKeybindHandler>();',
          '''        services.AddSidekickInputHandler<PriceCheckItemKeybindHandler>();
         if (FacetLink.FacetSession.Connected)
-            services.AddSidekickInputHandler<FacetLink.QuickCheckKeybindHandler>();''')
+        {
+            FacetLink.PairedUpdates.Register(services);
+            services.AddSidekickInputHandler<FacetLink.QuickCheckKeybindHandler>();
+        }''')
     edit('Keybinds/PriceCheckItemKeybindHandler.cs','    private int isFocusingGame;',
          '''    private int isFocusingGame;
     internal Func<nint> GameWindow { get; init; } = FacetLink.FacetSession.Game;''')

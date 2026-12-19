@@ -53,7 +53,7 @@ try{
         $result=& $harness --linked 2>&1
         $code=$LASTEXITCODE
         $result|Add-Content -LiteralPath $report -Encoding UTF8
-        if($code -ne 0 -or !($result -match 'Verified native desktop') -or !($result -match 'PASS 438 checks') -or !($result -match '160 passed, 0 failed') -or !($result -match '79\.Price') -or !($result -match 'PASS one-key offers') -or !($result -match 'PASS failure handling') -or ($result -match 'Confirmed local IPv4 preference')){
+        if($code -ne 0 -or !($result -match 'Verified native desktop') -or !($result -match 'PASS 444 checks') -or !($result -match '160 passed, 0 failed') -or !($result -match '79\.Price') -or !($result -match 'PASS one-key offers') -or !($result -match 'PASS failure handling') -or ($result -match 'Confirmed local IPv4 preference')){
             $result|Select-Object -Last 27
             throw "Paired runtime check failed on round $i"
         }
@@ -65,4 +65,4 @@ try{
     $env:DOTNET_ROOT_X64=$oldDotnetRootX64
     $env:DOTNET_ROOT=$oldDotnetRoot
 }
-"Passed $Rounds offline runs with 438 Sidekick checks, 160 Facet checks and 79 ordered messages each. The two shortcuts agreed on 16 Ex in a simulated market." | Set-Content -LiteralPath (Join-Path $appRoot 'Pair.txt') -Encoding utf8
+"Passed $Rounds offline runs with 444 Sidekick checks, 160 Facet checks and 79 ordered messages each. The two shortcuts agreed on 16 Ex in a simulated market." | Set-Content -LiteralPath (Join-Path $appRoot 'Pair.txt') -Encoding utf8

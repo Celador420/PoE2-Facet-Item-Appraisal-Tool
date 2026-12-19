@@ -3,7 +3,7 @@ from prepare import *
 from vendor import verify_archives,stock_archive,sdk_archive
 import zipfile,json,os
 rootname='Sidekick + Facet'
-filename='Sidekick-Facet-0.5.0-SK2026.12.6-Windows-x64.zip'
+filename='Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip'
 ed='Files/Sidekick add-on/Edition/'
 def sha(b):return hashlib.sha256(b).hexdigest().upper()
 def make(w):
@@ -61,7 +61,7 @@ def make(w):
             data=(pub/s).read_bytes()
             if s.startswith('Data/'):require(data==(app/'App 0.4'/s).read_bytes(),'Mismatched installed data '+s)
             if s=='Data/Notices.txt':
-                header='Sidekick + Facet 0.5.0 for Windows x64\nSidekick 2026.12.6 with a modified item module. Game data 1.0.0.5.2.\nThe included .NET runtime has separate notices in Files/Runtime.\n\n'
+                header='Sidekick + Facet 0.5.1 for Windows x64\nSidekick 2026.12.6 with a modified item module. Game data 1.0.0.5.2.\nThe included .NET runtime has separate notices in Files/Runtime.\n\n'
                 data=(header+data.decode('utf-8-sig')).encode('utf-8')
             if s=='Data/Guide.html':
                 html=data.decode('utf-8-sig')

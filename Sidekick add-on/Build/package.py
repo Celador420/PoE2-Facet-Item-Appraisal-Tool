@@ -27,7 +27,7 @@ check(archive.resolve().parent==root.parent/'Packages' and official['matched'] a
 proof=json.loads((verify/'Upstream.json').read_text(encoding='utf-8-sig'))
 check(proof['sha']==source and proof['verification'] and proof['reason']=='valid','unknown source')
 bridge=logtext(verify/'Bridge.log')
-check('160 passed, 0 failed' in bridge and 'PASS listing evidence' in bridge and 'PASS failure handling' in bridge and 'PASS one-key offers' in bridge and 'PASS 426 checks' in bridge and '79.Price' in bridge, 'run integration checks first')
+check('160 passed, 0 failed' in bridge and 'PASS listing evidence' in bridge and 'PASS failure handling' in bridge and 'PASS one-key offers' in bridge and 'PASS 432 checks' in bridge and '79.Price' in bridge, 'run integration checks first')
 new_module=module.read_bytes()
 check(new_module==(root/'Tests/bin/Release/net10.0'/mod).read_bytes(),'different module in test harness')
 check(folder.resolve()==folder and not folder.is_symlink(),'unexpected output folder')

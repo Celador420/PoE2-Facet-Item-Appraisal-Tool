@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.5.0** · Sidekick 2026.12.6 · Windows x64 · English game client
+**Facet 0.5.1** · Sidekick 2026.12.6 · Windows x64 · English game client
 
 Hover over an item to see which modifiers work together, how well they rolled and what other players are asking for similar gear.
 
-**[Download the Windows app](https://github.com/Celador420/Facet/releases/download/v0.5.0/Sidekick-Facet-0.5.0-SK2026.12.6-Windows-x64.zip)** · [Watch the 21-second demo](https://github.com/Celador420/Facet/releases/download/v0.5.0/Facet-0.5.0-demo.mp4) · [Release notes and checksums](https://github.com/Celador420/Facet/releases/tag/v0.5.0)
+**[Download the Windows app](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip)** · [Watch the 21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.5.1)
 
 | Default shortcut | What you get |
 | --- | --- |
@@ -51,8 +51,12 @@ Facet takes the lowest matching ask per seller, up to ten sellers. A suggestion 
 - Saved items and Facet preferences stay in **Files → Local** in the portable package. Sidekick uses its normal Windows profile. A used folder can contain personal data. Use a fresh release ZIP when sharing.
 - The paired edition uses a modified item module pinned to the Sidekick version above. Keep official Sidekick updates separate and run one copy at a time.
 
+### Updating the paired edition
+
+Use the [latest Facet release](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/latest) for upgrades. Facet hides the stock Sidekick update banner in paired sessions because the stock installer cannot update the paired module. Manual version checks remain available. Exit both apps from the tray and extract the new ZIP into a fresh folder. Keep your previous folder until you have moved any saved items.
+
 ## Source and credits
 
-The [build guide](docs/BUILD.md) covers the source, the private input kit, tests and portable packaging. Players only need the Windows ZIP.
+The [build guide](docs/BUILD.md) covers the source, the pinned input kit, tests and portable packaging. Players only need the Windows ZIP.
 
 This independent, unsigned project includes a modified edition of [Sidekick](https://github.com/Sidekick-Poe/Sidekick) under its [MIT licence](licenses/Sidekick.txt). See the [third-party notices](licenses/Data-notices.txt) for data and reference sources. Grinding Gear Games and the Sidekick maintainers have not endorsed this edition.

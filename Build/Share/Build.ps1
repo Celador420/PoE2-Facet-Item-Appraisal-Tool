@@ -65,7 +65,7 @@ try{
     Confirm-ShareStep 'local links and documents'
     & $node (Join-Path $work 'page-tests.mjs')
     Confirm-ShareStep 'isolated catalogue and guide'
-    $product=Get-Item -LiteralPath (Join-Path $work 'Sidekick-Facet-0.5.0-SK2026.12.6-Windows-x64.zip')
+    $product=Get-Item -LiteralPath (Join-Path $work 'Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip')
     Copy-Item -LiteralPath $product.FullName -Destination (Join-Path $root $product.Name) -ErrorAction Stop
     Write-Host ('Verified portable package at '+(Join-Path $root $product.Name))
 }finally{Pop-Location}
