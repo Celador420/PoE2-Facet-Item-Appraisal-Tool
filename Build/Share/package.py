@@ -3,7 +3,7 @@ from prepare import *
 from vendor import verify_archives,stock_archive,sdk_archive
 import zipfile,json,os
 rootname='Sidekick + Facet'
-filename='Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip'
+filename='Sidekick-Facet-0.6.0-SK2026.12.7-Windows-x64.zip'
 ed='Files/Sidekick add-on/Edition/'
 def sha(b):return hashlib.sha256(b).hexdigest().upper()
 def make(w):
@@ -61,7 +61,7 @@ def make(w):
             data=(pub/s).read_bytes()
             if s.startswith('Data/'):require(data==(app/'App 0.4'/s).read_bytes(),'Mismatched installed data '+s)
             if s=='Data/Notices.txt':
-                header='Sidekick + Facet 0.5.1 for Windows x64\nSidekick 2026.12.6 with a modified item module. Game data 1.0.0.5.2.\nThe included .NET runtime has separate notices in Files/Runtime.\n\n'
+                header='Sidekick + Facet 0.6.0 for Windows x64\nSidekick 2026.12.7 with a modified item module. Game data 1.0.0.5.2.\nThe included .NET runtime has separate notices in Files/Runtime.\n\n'
                 data=(header+data.decode('utf-8-sig')).encode('utf-8')
             if s=='Data/Guide.html':
                 html=data.decode('utf-8-sig')
@@ -82,7 +82,7 @@ def make(w):
                 if not n.startswith('current/') or n=='current/sq.version':continue
                 s=n[8:]; data=z0.read(n)
                 if s==mod:
-                    require(sha(data)=='2110B0BAC706B914FBC41E959DCB2BC70F242D5C40E0EA071671293C6EFA120A','Module version mismatch')
+                    require(sha(data)=='E8A76F35F1D666A51F8F29C0266D2B1534BF17D33BC78913C8C3136C109E8B38','Module version mismatch')
                     add(ed+s,custom)
                 else:
                     require(sha(data)==original[s],'Unreviewed member '+s)

@@ -7,11 +7,14 @@ dest=root/'Build/Module'
 plugin=root/'Plugin'
 sdk=root/'Vendor/sdk'
 stock=root/'Vendor/Stock/current'
-tag='b98389008bd4efd3a41edd80a15b525ca73d3231'
+tag='dec0a3a53fb91aba5a35e99f4fb8b2e4755c6a77'
 manifest=json.loads((root.parent/'Research/side-tree.json').read_text('utf-8-sig'))
-assert manifest['sha']==tag
+# Compare the compiled subset, not the revision of unrelated platform files.
+inputs=sorted(x['path']+':'+x['sha'] for x in manifest['tree'] if x['type']=='blob'
+    and x['path'].startswith(('src/Sidekick.Modules.Items/','src/Sidekick.Localization.Generators/')))
 verified=json.loads((root/'Verification/Upstream.json').read_text('utf-8'))
 assert verified['sha']==tag and verified['verification'] and verified['reason']=='valid'
+assert inputs and hashlib.sha256('\n'.join(inputs).encode()).hexdigest()==verified['inputs']
 for item in manifest['tree']:
     if item['type']!='blob' or not item['path'].startswith(('src/Sidekick.Modules.Items/','src/Sidekick.Localization.Generators/')):continue
     data=(src/item['path']).read_bytes()
@@ -33,6 +36,7 @@ if '--baseline' not in sys.argv:
         if p.suffix in ('.cs','.razor'):
             shutil.copyfile(p,extra/p.name)
     shutil.copyfile(root.parent/'Source/LinkWire.cs',extra/'LinkWire.cs')
+    shutil.copyfile(root.parent/'Source/EffectiveStats.cs',extra/'EffectiveStats.cs')
     shutil.copyfile(root.parent/'Source/PairControl.cs',extra/'PairControl.cs')
     edit('Keybinds/PriceCheckItemKeybindHandler.cs','await settingsService.GetStringAsync(SettingKeys.KeyOpenPriceCheck)',
          'FacetLink.FacetSession.DesktopKeys?.Full ?? await settingsService.GetStringAsync(SettingKeys.KeyOpenPriceCheck)')
@@ -48,6 +52,7 @@ if '--baseline' not in sys.argv:
     internal Func<nint> GameWindow { get; init; } = FacetLink.FacetSession.Game;''')
     edit('Keybinds/PriceCheckItemKeybindHandler.cs','        var text = await clipboardProvider.Copy();',
          '''        var facetWindow = GameWindow();
+        if (facetWindow == 0 && keybind is "Mouse 4" or "Mouse 5") return;
         // One detailed copy for the paired PoE 2 check. Preserve stock behavior elsewhere.
         var text = facetWindow != 0 ? await clipboardProvider.Copy(withAlt: true) : await clipboardProvider.Copy();
         if (facetWindow != 0 && (GameWindow() != facetWindow || !processProvider.IsPathOfExileInFocus))

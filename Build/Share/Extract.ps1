@@ -5,7 +5,7 @@ $root=(Get-Item -LiteralPath (Join-Path $PSScriptRoot '..\..')).FullName
 $dir=Get-Item -LiteralPath $Work
 if($dir.Parent.FullName -ne (Join-Path $root 'Verification') -or $dir.Name -notmatch '^Share-[a-f0-9]{12}$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid QA directory'}
 $manifest=Get-Content -LiteralPath (Join-Path $dir.FullName 'manifest.json') -Raw -Encoding utf8 |ConvertFrom-Json -AsHashtable
-if($manifest.release -ne 'Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip' -or $manifest.count -ne 1451){throw 'Unexpected file set'}
+if($manifest.release -ne 'Sidekick-Facet-0.6.0-SK2026.12.7-Windows-x64.zip' -or $manifest.count -ne 1451){throw 'Unexpected file set'}
 $zip=Join-Path $dir.FullName $manifest.release
 if((Get-FileHash -LiteralPath $zip).Hash -ne $manifest.sha256){throw 'Archive digest mismatch'}
 $qa=Join-Path $dir.FullName 'Test Ж & 1'

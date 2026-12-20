@@ -8,8 +8,8 @@ namespace FacetLink;
 
 internal static class Release
 {
-    internal const string App="Facet 0.5.1";
-    internal const string Partner="Sidekick 2026.12.6";
+    internal const string App="Facet 0.6.0";
+    internal const string Partner="Sidekick 2026.12.7";
     internal const string Pair=App+"  ·  "+Partner;
 }
 
@@ -19,6 +19,7 @@ internal sealed record PairKeys(string Full="Ctrl+D",string Quick="Ctrl+Alt+D")
     internal static readonly PairKeys Default=new();
     internal static string Label(string key)=>string.IsNullOrEmpty(key)?"Unbound":key.Replace("+"," + ");
     internal static bool Accepted(string? key){
+        if(key is "Mouse 4" or "Mouse 5")return true;
         if(key is not {Length:>0 and <=22}||
             !Regex.IsMatch(key,@"\A(?:Ctrl\+)?(?:Shift\+)?(?:Alt\+)?(?:F(?:[1-9]|10|11)|[A-Z0-9])\z",RegexOptions.CultureInvariant))return false;
         string last=key.Split('+')[^1];
@@ -30,7 +31,7 @@ internal sealed record PairKeys(string Full="Ctrl+D",string Quick="Ctrl+Alt+D")
     internal bool Conflict(IEnumerable<string?> used,PairKeys active)=>used.Any(s=>!string.IsNullOrEmpty(s)&&
         s!=active.Full&&s!=active.Quick&&(Full==s||Quick==s));
 }
-internal enum PairAction { Read, Change, Exit }
+internal enum PairAction { Read, Change, Exit, Mouse4, Mouse5 }
 internal sealed record PairCommand(PairAction Action,PairKeys? Keys=null){
     internal bool Valid=>Enum.IsDefined(Action)&&(Action==PairAction.Change?Keys is {Valid:true}:Keys==null);
 }

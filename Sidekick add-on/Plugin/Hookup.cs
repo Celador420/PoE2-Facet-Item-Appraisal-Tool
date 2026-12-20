@@ -71,6 +71,16 @@ internal static class FacetSession
             if(command.Action==PairAction.Exit)return new PairReply(PairStatus.Ok);
             var full=services.GetRequiredService<global::Sidekick.Modules.Items.Keybinds.PriceCheckItemKeybindHandler>();
             PairKeys Current()=>new(full.Keybinds.FirstOrDefault()??"",quick.Keybinds.FirstOrDefault()??"");
+            if(command.Action is PairAction.Mouse4 or PairAction.Mouse5){
+                string key=command.Action==PairAction.Mouse4?"Mouse 4":"Mouse 5";
+                if(Game()==0||DesktopKeys is not {Valid:true} saved||saved!=Current())return new PairReply(PairStatus.Unavailable);
+                try{
+                    if(saved.Quick==key&&quick.IsValid(key))await quick.Execute(key);
+                    else if(saved.Full==key&&full.IsValid(key))await full.Execute(key);
+                    else return new PairReply(PairStatus.Unavailable);
+                    return new PairReply(PairStatus.Ok);
+                }catch(Exception){return new PairReply(PairStatus.Unavailable);}
+            }
             // The first settings request can overlap Sidekick registering its handlers.
             // Wait briefly for the two native lists, including an intentional unbound key.
             for(int retry=0;retry<30&&(full.Keybinds.Count==0||quick.Keybinds.Count==0);retry++)

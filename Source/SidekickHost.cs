@@ -111,7 +111,7 @@ internal sealed partial class Desk
     }
     internal void SidekickExited(int code){
         if(!linked)return;
-        linked=false;
+        linked=false;SetMouseBinding(bindings);
         SetIdentity();
         popup?.Dismiss();
         if(code==0||askingExit){CloseProcess();return;}
@@ -140,7 +140,7 @@ internal sealed partial class Desk
                 return Brief.Error("No new item","Facet could not read this copy. No previous appraisal was reused.");
             }
             string? caution=prefs.Market&&market.VersionChanged(catalogue.Build)?"Game data changed · verify tiers and ranges":null;
-            var summary=Cards.Summarize(a,caution);
+            var summary=Cards.Paired(a,caution);
             if(quick&&!preview&&Popup.TargetCurrent(handle))popup?.Appraise(a,handle,prefs,caution,waitFor:summary.CanCompare?request.Number:0);
             if(prefs.Pinned||IsActive)Dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(UpdateIfVisible));
             return summary;

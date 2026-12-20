@@ -35,7 +35,7 @@ try {
         if($p.ExitCode -ne 0){throw "Offline preflight failed for $mode ($($p.ExitCode))"}
         $json=Join-Path $lab 'Local\self-test.json'
         $check=Get-Content -LiteralPath $json -Raw -Encoding utf8|ConvertFrom-Json
-        if($check.app -ne '0.5.1.0' -or $check.game -ne '1.0.0.5.2' -or $check.pairedPreflight -ne $pair -or
+        if($check.app -ne '0.6.0.0' -or $check.game -ne '1.0.0.5.2' -or $check.pairedPreflight -ne $pair -or
            $check.samples.Count -ne 11 -or $check.checkedVariants.Count -ne 27 -or $check.referenceDigest -ne $sha){throw "Offline verification differs for $mode"}
         if($pair -and (Compare-Object $first.checkedVariants $check.checkedVariants -SyncWindow 0)){throw 'Different paired results'}
         $file=if($pair){'Paired examples.json'}else{'Packaged examples.json'}

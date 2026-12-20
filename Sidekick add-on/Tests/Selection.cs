@@ -86,7 +86,7 @@ internal static partial class Check {
         Is(def.TradeStaticId=="regal"&&def.ScoutItemIds?.Contains(289)==true&&def.NinjaExchangeItemIds?.Contains("regal-orb")==true,"Regal Orb Scout, Ninja and static trade IDs");
         Console.WriteLine("Release parser verified +2 Trap Skills and Regal Orb · Scout 289 / Ninja regal-orb / trade regal");
     }
-    static async Task CheckSelection(IServiceProvider services,string text,Brief brief){
+    static async Task InitializeParser(IServiceProvider services){
         async Task Init<T>()where T:class,IInitializableService=>await services.GetRequiredService<T>().Initialize();
         await Init<ICurrentGameLanguage>();
         await Init<GameTextProvider>();
@@ -102,6 +102,9 @@ internal static partial class Check {
         await Init<StatParser>();
         await Init<ItemDefinitionParser>();
         await Init<ItemParser>();
+    }
+    static async Task CheckSelection(IServiceProvider services,string text,Brief brief){
+        await InitializeParser(services);
         await CheckReleaseParsing(services);
         var item=services.GetRequiredService<ItemParser>().ParseItem(text);
         Is(item.Game==GameType.Poe2&&item.Stats.Count==3,"publisher parsed three stats");

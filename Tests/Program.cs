@@ -19,6 +19,26 @@ internal static partial class QA{
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;Console.OutputEncoding=Encoding.UTF8;
         var sw=Stopwatch.StartNew();
         C=Catalogue.Load();
+        if(args.SequenceEqual(new[]{"--replay"})||args.SequenceEqual(new[]{"--probe"})){
+            var market=new Market("",false);
+            const string stamp="Verification/ReplayBuild.txt";
+            if(File.Exists(stamp)){
+                var testVersion=File.ReadAllText(stamp).Trim();
+                typeof(Market).GetField("version",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!
+                    .SetValue(market,new Market.BuildStamp(testVersion,DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+            }
+            var engine=new Analyst(C,market);
+            string? notice=market.VersionChanged(C.Build)?"Game data changed · verify tiers and ranges":null;
+            var copies=args[0]=="--probe"?JsonSerializer.Deserialize<string[][]>(File.ReadAllText("Tests/level-sweep.json"))!.Select(x=>x[4]).ToArray():
+                System.Text.RegularExpressions.Regex.Split(File.ReadAllText("Verification/ReplayItems.txt").ReplaceLineEndings("\n").Trim(),@"\n{2,}(?=Item Class:)");
+            var cases=copies.Select((text,n)=>{
+                var result=engine.Read(text);
+                return (Id:(n+1).ToString(),Data:new {Text=text,Summary=Cards.Paired(result,notice)});
+            }).ToDictionary(x=>x.Id,x=>x.Data);
+            File.WriteAllText("Sidekick add-on/Verification/Replay.json",JsonSerializer.Serialize(cases));
+            Console.WriteLine($"Read {cases.Count} offline copies.");
+            return 0;
+        }
         Console.WriteLine($"Loaded {C.Bases.Count} bases and {C.Mods.Length} modifiers in {sw.ElapsedMilliseconds} ms");
         if(args.Length>0&&DoAction(args))return failures>0?1:0;
         var reports=new List<string>();

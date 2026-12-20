@@ -9,12 +9,12 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Runtime.InteropServices;
-[assembly:AssemblyTitle("Uninstall Facet 0.5.1")]
+[assembly:AssemblyTitle("Uninstall Facet 0.6.0")]
 [assembly:AssemblyDescription("Remove this copy of Facet and its paired Sidekick")]
-[assembly:AssemblyVersion("0.5.1.0")]
+[assembly:AssemblyVersion("0.6.0.0")]
 
 internal static class Remove {
-    const string Caption="Uninstall Facet 0.5.1";
+    const string Caption="Uninstall Facet 0.6.0";
     static readonly string Self=Assembly.GetExecutingAssembly().Location;
     static readonly string Root=Path.GetFullPath(Path.GetDirectoryName(Self));
     static readonly string Launcher="Uninstall Facet.exe";
@@ -68,15 +68,17 @@ internal static class Remove {
             }
     }
     static IEnumerable<Tuple<string,string>> Shortcuts(){
-        if(Portable)yield break;
-        var app=Resolve(Root,"App 0.4/Facet.exe");
+        var app=Resolve(Root,Portable?"Sidekick + Facet.exe":"App 0.4/Facet.exe");
         var tools=Directory.GetParent(Root).FullName;
 #if QA
         string desktop=Path.Combine(tools,"Test desktop");
+        string programs=tools;
 #else
         string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        string programs=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
 #endif
-        foreach(string dir in new[]{tools,desktop})foreach(string stem in new[]{"Sidekick + Facet","Facet - PoE 2 Appraisal"}){
+        foreach(string dir in (Portable?new[]{programs}:new[]{tools,desktop}))
+        foreach(string stem in (Portable?new[]{"Facet (PoE 2)"}:new[]{"Sidekick + Facet","Facet - PoE 2 Appraisal"})){
             if(String.IsNullOrEmpty(dir))continue;
             string source=Path.Combine(dir,stem+".lnk");
             if(!File.Exists(source)||(File.GetAttributes(source)&FileAttributes.ReparsePoint)!=0)continue;
@@ -93,7 +95,7 @@ internal static class Remove {
                 if(lnk!=null)Marshal.FinalReleaseComObject(lnk);
                 if(shell!=null)Marshal.FinalReleaseComObject(shell);
             }
-            if(matched)yield return Tuple.Create(source,"Shortcuts/"+(dir==tools?"Tools - ":"Desktop - ")+stem+".lnk");
+            if(matched)yield return Tuple.Create(source,"Shortcuts/"+(Portable?"Start menu - ":dir==tools?"Tools - ":"Desktop - ")+stem+".lnk");
         }
     }
     static string Recovery(){
@@ -101,7 +103,7 @@ internal static class Remove {
         if(!Portable&&Same(parent.Name,"PoE2 Tools"))parent=parent.Parent;
         var store=Resolve(parent.FullName,"Cleanup");
         CheckTree(store);
-        var target=Resolve(store,DateTime.Now.ToString("yyyy-MM-dd HHmmss")+" Facet 0.5.1 removed "+Guid.NewGuid().ToString("N").Substring(0,6));
+        var target=Resolve(store,DateTime.Now.ToString("yyyy-MM-dd HHmmss")+" Facet 0.6.0 removed "+Guid.NewGuid().ToString("N").Substring(0,6));
         if(Directory.Exists(target)||File.Exists(target))throw new IOException("Recovery location already exists.");
         return target;
     }

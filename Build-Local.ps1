@@ -40,7 +40,10 @@ if($inputs.Count -ne 163){throw 'Review the input inventory.'}
 foreach($entry in $inputs.GetEnumerator()){Copy-BuildMember $kitRoot $entry.Key $entry.Value}
 # The pinned 0.5.0 input kit supplies the original guide.
 $guide=Join-Path $work 'Data/Guide.html'
-[IO.File]::WriteAllText($guide, [IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.5.1'))
+$partner=Get-Content -LiteralPath (Join-Path $root 'Sidekick add-on/Verification/Publisher.json') -Raw |ConvertFrom-Json
+$partnerVersion=($partner.release -split '/v')[-1]
+$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.6.0').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
+[IO.File]::WriteAllText($guide,$guideText.Replace('<h2>Hover an item. Pick one shortcut.</h2>','<h2>Hover an item. Pick one shortcut.</h2><p>In the tray shortcut editor, click a binding and press Mouse 4 or Mouse 5 over it, then Apply. Use a button with no game action. You can also map a spare mouse button to one chosen keyboard shortcut instead. Use just one method.</p>'))
 foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tests')){
     foreach($file in Get-ChildItem -LiteralPath (Join-Path $root $dir) -File){
         if($file.Extension -in '.cs','.csproj','.manifest','.razor' -and $file.Name -ne 'ReferenceBindings.cs'){Copy-BuildMember $root (Join-Path $dir $file.Name)}
@@ -54,6 +57,9 @@ foreach($dir in @('Verification\Screens','Sidekick add-on\Verification\Preview')
 if($Portable){
     foreach($part in @(
         'Build/Share/Audit.py',
+        'Build/Setup/Install.cs',
+        'Build/Setup/Build-Setup.ps1',
+        'Build/Setup/Test-Setup.ps1',
         'Build/Share/Build.ps1',
         'Build/Share/Entry.cs',
         'Build/Share/Extract.ps1',

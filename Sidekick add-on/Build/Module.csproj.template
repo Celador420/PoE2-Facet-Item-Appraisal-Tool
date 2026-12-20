@@ -6,7 +6,7 @@
     <AssemblyName>Sidekick.Modules.Items</AssemblyName>
     <RootNamespace>Sidekick.Modules.Items</RootNamespace>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <InformationalVersion>1.0.0+facet.local.0.5.1.sidekick.2026.12.6</InformationalVersion>
+    <InformationalVersion>1.0.0+facet.local.0.6.0.sidekick.2026.12.7</InformationalVersion>
     <NuGetAudit>false</NuGetAudit>
     <SharedLocalizationResources>UiResources</SharedLocalizationResources>
     <LocalizationCultures>fr,ko</LocalizationCultures>

@@ -154,6 +154,7 @@ internal sealed class Item
     public bool Unique=>Rarity=="Unique";
     public bool Gear=>Rarity is "Normal" or "Magic" or "Rare" or "Unique";
     public bool Locked=>Corrupted||Mirrored||Sanctified||Unmodifiable;
+    internal bool Runeforged=>SpecialBase&&Base.StartsWith("Runeforged ",StringComparison.Ordinal)&&Ward>0&&BaseInfo!=null;
     public bool EligibleBase=>Rarity=="Normal"&&!Locked&&!Fractured&&!Unidentified&&!SpecialBase&&BaseInfo!=null;
     public bool Partial=>Uncertain||Mods.Any(m=>m.Explicit&&(!m.Clear||m.Side==""));
     public int Capacity=>MapBase?0:Rarity=="Magic"?1:Rarity!="Rare"||Kind=="Relic"?0:Jewel?2:3;

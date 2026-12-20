@@ -48,7 +48,11 @@ internal static partial class Check {
             return component.ToHtmlString();
         });
     }
-    static async Task Main(){
+    static async Task Main(string[] args){
+        if(args.SequenceEqual(new[]{"--replay"})||args.SequenceEqual(new[]{"--probe"})){
+            replay=true;probe=args[0]=="--probe";
+            Environment.SetEnvironmentVariable(Wire.Variable,Wire.Session(Guid.NewGuid()));
+        }
         // All Sidekick dependencies are local files. No keyboard hook, network client or real clipboard.
         if(Guid.TryParseExact(Environment.GetEnvironmentVariable("FACET_QA_RUNTIME_ID"),"N",out var id)){
             string here=Path.GetFullPath(Path.Combine("Verification","Isolated-"+id.ToString("N")));
@@ -62,6 +66,7 @@ internal static partial class Check {
         }
         await Run();
     }
+    static bool replay,probe;
     static async Task Run(){
         string assembly=typeof(FacetBrief).Assembly.Location;
         Is(File.ReadAllBytes(assembly).AsSpan().SequenceEqual(File.ReadAllBytes("Build/Module/bin/Release/net10.0/Sidekick.Modules.Items.dll")),"tested assembly");
@@ -87,7 +92,9 @@ internal static partial class Check {
         var config=Fake.For<ISettingsService>((n,args)=>n switch{
             "add_OnSettingsChanged" or "remove_OnSettingsChanged"=>null,
             "GetGameAsync"=>Task.FromResult(GameType.Poe2),
-            "GetStringAsync"=>Task.FromResult((string?)args?[0]==SettingKeys.LanguageParser?"en":shortcut),
+            "GetStringAsync"=>Task.FromResult((string?)args?[0] switch{
+                SettingKeys.LanguageParser=>"en", SettingKeys.KeyOpenPriceCheck=>shortcut,_=>null
+            }),
             "GetDoubleAsync"=>Task.FromResult(0.1),
             "GetBoolAsync"=>Task.FromResult((string?)args?[0]==AutoSelectPreferences.DefaultFillMinSettingKey),
             "GetObjectAsync" when (string?)args?[0]==AutoSelectPreferences.DefaultSelectCategoriesSettingKey=>Task.FromResult(new List<StatCategory>{StatCategory.Fractured}),
@@ -121,6 +128,7 @@ internal static partial class Check {
         registry.AddSingleton<Microsoft.JSInterop.IJSRuntime,OfflineUi>();
         registry.AddSidekickGameParser().AddSidekickGameProviders().AddSidekickItems();
         using var services=registry.BuildServiceProvider();
+        if(replay){await Replay(services);return;}
         var setup=services.GetRequiredService<IOptions<SidekickConfiguration>>().Value;
         Is(setup.InputHandlers.Contains(typeof(QuickCheckKeybindHandler))&&setup.InputHandlers.Contains(typeof(PriceCheckItemKeybindHandler)),"both keybinds registered");
         var assigned=services.GetRequiredService<QuickCheckKeybindHandler>();
@@ -144,6 +152,15 @@ internal static partial class Check {
         await normal.Initialize();await quick.Initialize();
         if(!normal.Keybinds.SequenceEqual(new[]{"Ctrl+Shift+K"})||!quick.Keybinds.SequenceEqual(new[]{"F7"})||
            quick.IsValid("Ctrl+Alt+D")||!quick.IsValid("F7"))throw new Exception("Custom shortcuts did not reach native handlers");
+        FacetSession.DesktopKeys=new("Mouse 5","Mouse 4");
+        await normal.Initialize();await quick.Initialize();
+        if(!normal.Keybinds.SequenceEqual(new[]{"Mouse 5"})||!quick.Keybinds.SequenceEqual(new[]{"Mouse 4"})||
+           !normal.IsValid("Mouse 5")||!quick.IsValid("Mouse 4")||quick.IsValid("Mouse 5")||quick.IsValid("F7"))
+            throw new Exception("Wrong mouse binding in native handlers");
+        active=false;
+        if(normal.IsValid("Mouse 5")||quick.IsValid("Mouse 4"))throw new Exception("Side button allowed outside the game");
+        active=true;
+        Console.WriteLine("PASS both side buttons and foreground guard.");
         FacetSession.DesktopKeys=null;await normal.Initialize();await quick.Initialize();
         Console.WriteLine("PASS custom native item and quick bindings replaced and restored without editing the shared profile.");
         active=false;await quick.Execute("Ctrl+Alt+D");Is(adv==0&&closes==0,"reject outside game");

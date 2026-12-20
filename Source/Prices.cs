@@ -87,7 +87,7 @@ internal static class Pricing
         if(observations.Count>0)q.Basis="Listing data";
         var obs=observations.Where(x=>x.row.Count>=8).ToList();
         if(obs.Count==0){
-            q.Evidence=observations.Count==0?"No fresh match for this unique and exact base.":"Fewer than eight listings per source. Check this item individually.";
+            q.Evidence=observations.Count==0?"Public estimate unavailable. Compare the rolls on this exact unique.":"Fewer than eight listings per public source. Check this item individually.";
             q.Alert=observations.Any(x=>x.row.Ex>=10);return q;
         }
         var sorted=obs.Select(x=>x.row.Ex).Order().ToArray();

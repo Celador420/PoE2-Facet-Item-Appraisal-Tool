@@ -29,6 +29,7 @@ internal sealed partial class Desk
             PairStatus.Ok=>null,PairStatus.Conflict=>"Your saved shortcut is in use. Choose another key below.",
             _=>"Sidekick is still starting or disconnected. Use Apply to retry."
         };
+        if(!SetMouseBinding(bindings))keyNotice=MouseError;
         RefreshStatus();
         if(inspecting)SettingsView();else if(selected==null)Home();
     }
@@ -43,7 +44,7 @@ internal sealed partial class Desk
     }
     private FrameworkElement ShortcutEditor(){
         var draft=bindings;
-        string hint="Click a shortcut, press new keys, then Apply. Use F1–F11 or Ctrl / Alt with a letter or digit.";
+        string hint="Choose a shortcut, press Mouse 4 / 5, F1–F11 or a Ctrl / Alt combination, then Apply. Use an unbound button.";
         var info=Txt(keyNotice??(syncing?"Waiting for Sidekick…":hint),13,keyNotice==null?Muted:Gold,false,true,M(0,8));
         Button? listening=null;
         Button full=null!,quick=null!,apply=null!,reset=null!;
@@ -63,6 +64,16 @@ internal sealed partial class Desk
             },Raised,Ink);
             b.Width=171;b.ToolTip=primary?"Open Sidekick with Facet":"Quick appraisal without opening Sidekick";
             b.LostKeyboardFocus+=(_,_)=>{if(listening==b)Stop();};
+            void Pick(string next){
+                draft=primary?draft with {Full=next}:draft with {Quick=next};
+                listening=null;Keys();
+                Notice(draft.Valid?"Press Apply to use both shortcuts immediately.":"Choose two different shortcuts.",!draft.Valid);
+            }
+            b.PreviewMouseDown+=(_,e)=>{
+                if(listening!=b||e.ChangedButton is not (MouseButton.XButton1 or MouseButton.XButton2))return;
+                e.Handled=true;
+                Pick(e.ChangedButton==MouseButton.XButton1?"Mouse 4":"Mouse 5");
+            };
             b.PreviewKeyDown+=(_,e)=>{
                 if(listening!=b)return;
                 e.Handled=true;
@@ -73,9 +84,7 @@ internal sealed partial class Desk
                 if(code is >=0xA0 and <=0xA5 or 0x5B or 0x5C)return;
                 var next=BindingFor(code,Keyboard.Modifiers);
                 if(next==null){Notice("Use F1–F11 or Ctrl / Alt with a letter or digit. Copy and system keys are reserved.",true);return;}
-                draft=primary?draft with {Full=next}:draft with {Quick=next};
-                listening=null;Keys();
-                Notice(draft.Valid?"Press Apply to use both shortcuts immediately.":"Choose two different shortcuts.",!draft.Valid);
+                Pick(next);
             };
             return b;
         }
@@ -85,6 +94,7 @@ internal sealed partial class Desk
             applying=true;Keys();
             Notice("Checking for shortcut conflicts…");
             try{
+                if(UsesSideButton(draft)&&!SetMouseBinding(draft)){Notice(MouseError,true);return;}
                 var reply=preview?new PairReply(PairStatus.Ok,draft):host==null?null:await host.Control(new(PairAction.Change,draft),4000);
                 if(!linked||closed)return;
                 if(reply is not {Status:PairStatus.Ok,Active:{} actual}||actual!=draft){
@@ -96,7 +106,7 @@ internal sealed partial class Desk
                 Notice("Shortcuts saved. They are active now in paired mode.");
             }catch(Exception e) when(e is IOException or UnauthorizedAccessException){
                 Notice("Shortcuts work for this session. Could not save them to Local.",true);
-            }finally{applying=false;Keys();}
+            }finally{SetMouseBinding(bindings);applying=false;Keys();}
         },Mint,Deep);
         reset=Btn("Defaults",()=>{draft=PairKeys.Default;listening=null;Keys();Notice("Press Apply to restore the defaults.");},Raised,Ink);
         Keys();

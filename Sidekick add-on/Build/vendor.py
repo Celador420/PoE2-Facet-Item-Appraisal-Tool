@@ -6,7 +6,7 @@ sdk_archive=vendor/'dotnet-sdk-10.0.405-win-x64.zip'
 stock_archive=vendor.parents[1]/'Packages/Sidekick-windows-x64-Portable.zip'
 pins={
     'sdk':(sdk_archive,'sha512','0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282',5578),
-    'Stock':(stock_archive,'sha256','11fa5935ac7151e78633fb6fa090cad5a59ee19222c11246635f667c131e3041',959),
+    'Stock':(stock_archive,'sha256','50a1a3c417f83c88c62e9e4781281f6b081d7d3904793baf1b4499b6f39ee995',959),
 }
 def require(ok,detail):
     if not ok: raise RuntimeError(detail)

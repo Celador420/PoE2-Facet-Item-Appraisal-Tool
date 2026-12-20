@@ -93,7 +93,7 @@
                 {
                     <div class="fc-stats">@brief.Stats</div>
                 }
-                @if (brief.Caution!=null){<div class="fc-warn">@brief.Caution</div>}
+                @if ((brief.Caution??brief.CatalogueNotice) is {} warning){<div class="fc-warn">@warning</div>}
             }
         </details>
     </section>

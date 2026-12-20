@@ -23,10 +23,14 @@ internal sealed partial class Market
     }
     internal BuildStamp? FreshStamp=>version is {} v&&Now-v.Time is >=0 and <86400?v:null;
     internal string? PublicBuild=>FreshStamp?.Version;
-    internal bool VersionChanged(string local)=>PublicBuild is string active&&active!=local;
+    // See docs/Catalogue.md. Only whitelist checked pairs, never a version prefix.
+    internal static bool Compatible(string local,string active)=>local==active||
+        local=="1.0.0.5.2"&&active=="1.0.0.5.3";
+    internal bool VersionChanged(string local)=>PublicBuild is string active&&!Compatible(local,active);
     internal string VersionStatus(string local){
         if(FreshStamp is not {} stamp)return "Local game data "+local+" · latest build unconfirmed";
-        string text=VersionChanged(local)?"Game build "+stamp.Version+" differs from local "+local+". Check the original rolls.":"Game data match "+local;
+        string text=VersionChanged(local)?"Game build "+stamp.Version+" differs from local "+local+". Check the original rolls.":
+            local==stamp.Version?"Game data match "+local:"Game build "+stamp.Version+" verified against catalogue "+local;
         return text+" · checked "+Age(stamp.Time,Now);
     }
     internal async Task CheckVersion(CancellationToken cancel){

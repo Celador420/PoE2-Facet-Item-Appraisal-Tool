@@ -6,6 +6,17 @@ internal static partial class Cards
     internal static string Statistics(Item i)=>Join(i.Dps,i.Defences,i.Radius!=""?"Radius · "+i.Radius:null,
         i.Aps>0?F(i.Aps)+" APS":null,i.Crit>0?F(i.Crit)+"% crit":null,i.Quality>0?i.Quality+"% quality":null,
         i.Sockets>0?i.Sockets+" sockets":null,i.Requires>0?"Req. level "+i.Requires:null);
+    // A data notice can allow a validated advanced copy. A real copy/variant
+    // caution remains a hard stop, including when both conditions are present.
+    internal static Brief Paired(Result r,string? notice){
+        var brief=Summarize(r);
+        if(notice==null)return brief;
+        var i=r.Item;
+        if(!i.Advanced||i.Partial||i.Rarity is not ("Rare" or "Magic")||i.Augmented||
+           i.Explicits.Any(m=>m.Header==""||m.Lines.Any(l=>l.OutOfRange))||brief.Focus.Length==0)
+            return brief with {Caution=brief.Caution??notice};
+        return brief with {CatalogueNotice=notice};
+    }
     internal static Brief Summarize(Result r,string? warning=null){
         var stats=Context(r);
         var tone=Accent(r.Verdict) switch{Mint=>"mint",Gold=>"gold",Sky=>"sky",Lilac=>"lilac",_=>"muted"};
@@ -18,13 +29,21 @@ internal static partial class Cards
         if(r.Item.Augmented&&metrics.Length>0)metrics[0]=metrics[0] with {Hint="Check raw rolls"};
         else if(link!=null&&!r.Item.Advanced&&r.Item.Explicits.Any(m=>m.Clear&&m.Inferred&&m.TierCount>1)&&metrics.Length>0)
             metrics[0]=metrics[0] with {Hint=metrics[0].Hint+" · inferred"};
-        return new Brief(r.Item.Identity,Kind(r.Item),r.Title,r.Reason,tone,stats,metrics,filters??[],warning,link?.Properties.ToArray(),BasisFor(r),link?.Totals.ToArray());
+        var basis=BasisFor(r);
+        var brief=new Brief(r.Item.Identity,Kind(r.Item),r.Title,r.Reason,tone,stats,metrics,filters??[],warning,link?.Properties.ToArray(),basis,link?.Totals.ToArray());
+        return basis is {Limit:null}&&r.Item is {Rarity:"Rare",Advanced:true,Jewel:false}
+            ?GearComparison.Select(r,brief):brief;
     }
     static ListingBasis? BasisFor(Result a){
         var i=a.Item;
-        if(!i.Gear||i.Unidentified||i.MapBase||i.BaseInfo==null||i.Base==""||i.Kind is "Relic" or "Flask" or "Charm")return null;
+        if(!i.Gear||i.Unidentified||i.MapBase||i.BaseInfo==null||i.Base==""||i.Kind is "Relic" or "Flask"||i.Kind=="Charm"&&!i.Unique)return null;
+        var restricted=i.Fractured||i.Locked||i.SpecialBase;
+        var supported=i.Advanced&&!i.Jewel&&!i.Mirrored&&!i.Sanctified&&!i.Unmodifiable&&
+            (!i.SpecialBase||i.Runeforged)&&i.Rarity is "Rare" or "Unique"&&
+            (!i.Fractured||i.Explicits.Any(m=>m.Source=="fractured"))&&
+            !i.Original.Contains("Twice Corrupted")&&!i.Original.Contains("Doubly Corrupted")&&!i.Original.Contains("Double Corrupted");
         string? limit=i.Variant!=null||i.Unique&&i.Jewel||i.BaseInfo.Sub=="Radius"?"Match the exact variant manually.":
-            i.Locked||i.SpecialBase||i.Fractured?"Check this item's special properties and crafting state.":
+            restricted&&!supported?"Check this item's special properties and crafting state.":
             i.Partial||i.Unique&&(i.UniqueInfo==null||i.IncompleteUnique)?"Some rolls could not be verified.":null;
         // A catalyst can change shown numbers. Only send the identities of plainly positive
         // lines, never thresholds derived from the augmented tooltip.
@@ -38,7 +57,8 @@ internal static partial class Cards
                 .ThenByDescending(x=>x.l.Shape.Contains("all elemental resistances"))
                 .ThenByDescending(x=>x.m.Strength??0).Select(x=>x.l.TradeId).Distinct().Take(3).ToArray();
         }
-        return new(i.Base,i.Rarity,i.Explicits.Sum(m=>m.Lines.Count()),i.Jewel,i.Augmented,limit,native);
+        return new(i.Base,i.Rarity,i.Explicits.Sum(m=>m.Lines.Count()),i.Jewel,i.Augmented,limit,native,
+            new(i.Corrupted,i.Fractured,i.Explicits.Any(m=>m.Source=="desecrated"),i.Ward,i.Mods.Any(m=>m.Source=="rune")));
     }
     internal static FrameworkElement QuickBody(Result a,string? warning,AskUpdate? quote=null){
         var metrics=Metrics(a,linkedQuick:true,quote:quote);
@@ -51,6 +71,7 @@ internal static partial class Cards
         if(quote is {Kind:not AskKind.None,Valid:true} observed){
             var info=observed.Reason switch{
                 AskReason.Properties=>"Same base, different rolls or item totals. Compare before listing.",
+                AskReason.Equipment=>"Similar equipped stats only. The special modifiers may change the price.",
                 AskReason.Filters=>"Extra stats narrowed this search. Check the full results.",
                 AskReason.Mixed=>"Currencies differ. Only the displayed currency is counted.",
                 AskReason.Stats=>"Too few matched stats. Check these offers manually.",

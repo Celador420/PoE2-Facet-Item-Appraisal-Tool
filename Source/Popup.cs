@@ -78,11 +78,11 @@ internal static partial class Cards
             string why=shown.Reason switch{
                 AskReason.Filters=>"Extra filters",AskReason.Properties=>"Rolls differ",AskReason.Stats=>"Check stats",
                 AskReason.Few=>"Few sellers",AskReason.Old=>"Older listings",AskReason.Mixed=>"Mixed currencies",
-                AskReason.Wide=>"Prices vary",_=>"Check the item"
+                AskReason.Wide=>"Prices vary",AskReason.Equipment=>"Special mods",_=>"Check the item"
             };
             bool similar=shown.Kind==AskKind.Similar;
             readings[2]=("Price confidence",similar&&shown.Reason is AskReason.Few or AskReason.Wide or AskReason.Old?"Low":"Unrated",why,Gold);
-            readings[3]=(similar?"Similar asks":"Filtered asks",shown.Amount,shown.Sellers==1?"1 seller only":shown.Sellers+" sellers",Sky);
+            readings[3]=(similar?"Similar asks":shown.Reason==AskReason.Equipment?"Equipment asks":"Filtered asks",shown.Amount,shown.Sellers==1?"1 seller only":shown.Sellers+" sellers",Sky);
         }else if(linkedQuick&&quote?.State==AskState.Waiting){
             readings[2]=("Price confidence","—","Waiting for offers",Muted);
             readings[3]=("Suggested ask","Checking…","Sidekick search",Sky);

@@ -39,6 +39,20 @@ internal static partial class QA{
         var keys=new PairKeys("Ctrl+Shift+K","F7");
         static void Expect(bool value,string label){if(!value)throw new Exception("Pair regression: "+label);}
         Expect(keys.Valid&&PairKeys.Default.Valid&&!(keys with {Full="F7"}).Valid,"key combinations");
+        var buttons=new PairKeys("Mouse 5","Mouse 4");
+        Expect(buttons.Valid&&!(buttons with {Quick="Mouse 5"}).Valid&&!PairKeys.Accepted("Mouse 1")&&
+            SideButtons.Action(0x40,buttons)==PairAction.Mouse4&&SideButtons.Action(0x100,buttons)==PairAction.Mouse5&&
+            new ushort[]{0,1,2,4,0x80,0x140,0x200,0x400}.All(flag=>SideButtons.Action(flag,buttons)==null)&&
+            SideButtons.Action(0x40,PairKeys.Default)==null,"only selected side-button down events");
+        Expect(Market.Compatible("1.0.0.5.2","1.0.0.5.3")&&!Market.Compatible("1.0.0.5.2","1.0.0.5.4"),"catalogue pin");
+        var attributes=EffectiveStats.Read(["+7% to all Elemental Resistances","+16% to Fire and Cold Resistances",
+            "+6% to Chaos Resistance","+10 to all Attributes","+15 to Intelligence","+9 to Strength and Dexterity",
+            "+1% to Maximum Cold Resistance","Allies in your Presence have +22% to Fire Resistance",
+            "+17% to Cold Resistance while on Full Life","Bonded: +20 to Dexterity"]);
+        Expect(attributes.Get(EffectiveStats.ElementalId)==53&&attributes.Get(EffectiveStats.Prefix+"intelligence")==25&&
+            attributes.Dexterity==19&&attributes.Strength==19&&attributes.Get("unknown")==null,
+            "only unconditional stats count toward trade totals");
+        Console.WriteLine("PASS composite attribute and elemental totals, conditional and companion exclusions.");
         Expect(Desk.BindingFor(0x44,System.Windows.Input.ModifierKeys.Control|System.Windows.Input.ModifierKeys.Shift|
             System.Windows.Input.ModifierKeys.Alt)=="Ctrl+Shift+Alt+D","Sidekick modifier order");
         Expect(Desk.BindingFor(0x76,0)=="F7"&&Desk.BindingFor(0x43,System.Windows.Input.ModifierKeys.Control)==null,"copy is reserved");
@@ -55,6 +69,9 @@ internal static partial class QA{
         var referenceItems=book.Examples.ToDictionary(x=>x.Label,x=>x.Text);
         File.WriteAllText("Sidekick add-on/Verification/Bridge-catalogues.json",JsonSerializer.Serialize(referenceItems));
         var item=analyst.Read(sample);
+        Expect(Cards.Paired(item,"new build") is {Caution:null,CatalogueNotice:not null,CanCompare:true}&&
+            Cards.Paired(analyst.Read(Cases["plain-fulgent"]),"new build") is {Caution:not null,CanCompare:false},
+            "unknown future version needs verified advanced anchors");
         const string ringText="Item Class: Rings\nRarity: Rare\nStorm Circle\nTopaz Ring\n--------\nQuality (Lightning Modifiers): +10%\n--------\nRequires: Level 32\n--------\nItem Level: 48\n--------\n+24% to Lightning Resistance (implicit)\n--------\nAdds 1 to 13 Lightning damage to Attacks\n19% increased Lightning Damage\n+11% to all Elemental Resistances\n+9% to Lightning Resistance\n";
         var ring=analyst.Read(ringText);
         var summary=Cards.Summarize(ring);
@@ -226,6 +243,8 @@ internal static partial class QA{
                     var next=new PairKeys("Ctrl+Shift+K","F7");
                     if(await Send(new(PairAction.Read))!=new PairReply(PairStatus.Ok,PairKeys.Default)||
                        await Send(new(PairAction.Change,new("Ctrl+M","F2")))!=new PairReply(PairStatus.Conflict,PairKeys.Default)||
+                       await Send(new(PairAction.Change,new("Mouse 5","Mouse 4")))!=new PairReply(PairStatus.Ok,new("Mouse 5","Mouse 4"))||
+                       await Send(new(PairAction.Read))!=new PairReply(PairStatus.Ok,new("Mouse 5","Mouse 4"))||
                        await Send(new(PairAction.Change,next))!=new PairReply(PairStatus.Ok,next)||
                        await Send(new(PairAction.Read))!=new PairReply(PairStatus.Ok,next)||
                        (await Send(new(PairAction.Exit))).Status!=PairStatus.Ok)

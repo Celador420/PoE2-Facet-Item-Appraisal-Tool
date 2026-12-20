@@ -19,7 +19,7 @@ if ((Get-FileHash -LiteralPath $archivePath).Hash -ne '54338ed9c65889dcb4d71146f
 $pins = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'build-inputs.json') -Raw | ConvertFrom-Json -AsHashtable
 $sdk = 'Sidekick add-on/Vendor/dotnet-sdk-10.0.405-win-x64.zip'
 $archives = [ordered]@{
-    'Packages/Sidekick-windows-x64-Portable.zip' = 'https://github.com/Sidekick-Poe/Sidekick/releases/download/v2026.12.6/Sidekick-windows-x64-Portable.zip'
+    'Packages/Sidekick-windows-x64-Portable.zip' = 'https://github.com/Sidekick-Poe/Sidekick/releases/download/v2026.12.7/Sidekick-windows-x64-Portable.zip'
     $sdk = 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip'
 }
 function Get-InputPath([string]$Name) {

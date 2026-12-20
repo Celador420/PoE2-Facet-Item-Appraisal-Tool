@@ -13,9 +13,10 @@ namespace Sidekick.Modules.Items.FacetLink;
 // No price request or saved settings. Resolve by ID using Sidekick's own in-memory filter model.
 public sealed class StatPlan
 {
-    private sealed record Choice(StatFilter Filter,Comparison Cue);
+    private sealed record Choice(TradeFilter Filter,Comparison Cue);
     private readonly TradeFilter[] fields;
     private readonly List<(TradeFilter Field,int Minimum)> totals=[];
+    private TriStatePropertyFilter[] origins=[];
     internal int TotalCount=>totals.Count;
     // The local damage roll has already been replaced by a total in Facet.
     // Send it as a native property only when its class and units match. Never
@@ -115,22 +116,45 @@ public sealed class StatPlan
         var all=Flatten(filters).ToArray();
         var choices=new List<Choice>();
         foreach(var cue in focus){
+            if(cue.Total!=null){
+                if(cue.Total is not >0||cue.Minimum is not >0||cue.Minimum>cue.Total||cue.Maximum!=null||
+                   EffectiveStats.Read(item.Stats.Where(s=>s.Category is StatCategory.Implicit or StatCategory.Explicit or
+                       StatCategory.Crafted or StatCategory.Desecrated or StatCategory.Fractured).Select(s=>s.Text)).Get(cue.StatId)!=cue.Total)return null;
+                var matching=all.OfType<PseudoFilter>().Where(f=>f.Stat.Id==cue.StatId&&f.Stat.Value==cue.Total).ToArray();
+                if(matching.Length!=1)return null;
+                var query=new Query();
+                new PseudoFilter(matching[0].Stat){Checked=true,Min=cue.Minimum,Max=null}.PrepareTradeRequest(query,item);
+                var terms=query.Stats.SelectMany(g=>g.Filters).ToArray();
+                if(terms.Length!=1||terms[0].Id!=cue.StatId||terms[0].Value?.Min!=cue.Minimum||terms[0].Value?.Max!=null)return null;
+                choices.Add(new Choice(matching[0],cue));
+                continue;
+            }
             if(!cue.StatId.StartsWith("explicit.stat_",StringComparison.Ordinal)&&!cue.StatId.StartsWith("sanctum.stat_",StringComparison.Ordinal))return null;
             var hits=all.OfType<StatFilter>().Where(f=>Exact(f,item,cue,reply.Basis?.Catalyst==true)).ToArray();
             if(hits.Length!=1||choices.Any(c=>c.Filter==hits[0]))return null;
+            if((cue.Combined||reply.CatalogueNotice!=null)&&!string.Equals(hits[0].Stat.Text.Trim(),cue.Label.Trim(),StringComparison.OrdinalIgnoreCase))return null;
             choices.Add(new Choice(hits[0],cue));
         }
-        return new StatPlan(all,choices.ToArray());
+        var plan=new StatPlan(all,choices.ToArray());
+        // Compare equipped value first. A coincidental fracture or desecration
+        // must not make all other equipped alternatives disappear. Keep
+        // corruption, the actual base and every manually chosen range intact.
+        if(reply.Basis is {Rarity:"Rare",Jewel:false,State:{} state})
+            plan.origins=all.OfType<TriStatePropertyFilter>().Where(x=>
+                x.Checked==true&&(x is FracturedFilter&&state.Fractured||x is DesecratedFilter&&state.Desecrated)).ToArray();
+        return plan;
     }
     internal void Toggle(){
         if(restore!=null){restore();restore=null;return;}
         var checks=fields.Concat(groups).Concat(totals.Select(x=>x.Field)).Select(f=>(f,f.Checked)).ToArray();
+        var states=origins.Select(f=>(f,f.Checked)).ToArray();
         var integers=totals.Select(x=>x.Field).OfType<IntPropertyFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
         var doubles=totals.Select(x=>x.Field).OfType<DoublePropertyFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
         var rolls=fields.OfType<StatFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
         var pseudos=fields.OfType<PseudoFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
         restore=()=>{
             foreach(var x in checks)x.f.Checked=x.Checked;
+            foreach(var x in states)x.f.Checked=x.Checked;
             foreach(var x in integers){x.f.Min=x.Min;x.f.Max=x.Max;}
             foreach(var x in doubles){x.f.Min=x.Min;x.f.Max=x.Max;}
             foreach(var x in rolls){x.f.Min=x.Min;x.f.Max=x.Max;}
@@ -142,9 +166,11 @@ public sealed class StatPlan
             f.Checked=true;
         }
         foreach(var f in fields)f.Checked=false;
+        foreach(var f in origins)f.Checked=null;
         foreach(var g in groups)g.Checked=true;
         foreach(var c in chosen){
-            c.Filter.Min=c.Cue.Minimum;c.Filter.Max=c.Cue.Maximum;
+            if(c.Filter is StatFilter s){s.Min=c.Cue.Minimum;s.Max=c.Cue.Maximum;}
+            else if(c.Filter is PseudoFilter p){p.Min=c.Cue.Minimum;p.Max=c.Cue.Maximum;}
             c.Filter.Checked=true;
         }
     }

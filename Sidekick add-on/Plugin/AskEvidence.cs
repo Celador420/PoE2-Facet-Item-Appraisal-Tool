@@ -16,14 +16,14 @@ namespace Sidekick.Modules.Items.FacetLink;
 // Only the identity of the submitted item and selected stat lines is captured.
 // Keep a reference to the exact response. Never re-use the display after a clear,
 // a different item, or an earlier request completing behind a more recent one.
-internal sealed record AskSearch(Guid Subject, Stat[] Selected, bool HasPseudo, TradeSearchResult? Response=null)
+internal sealed record AskSearch(Guid Subject, Stat[] Selected, (string Id,double? Min,double? Max)[] Pseudos, TradeSearchResult? Response=null)
 {
     internal static AskSearch? Capture(Item item, IEnumerable<TradeFilter> filters){
         if(!FacetSession.Connected || item.Game!=GameType.Poe2)return null;
         try{
             var fields=All(filters).Where(f=>f.Checked).ToArray();
             return new(item.Id,fields.OfType<StatFilter>().Select(f=>f.Stat).Distinct().ToArray(),
-                fields.OfType<PseudoFilter>().Any());
+                fields.OfType<PseudoFilter>().Select(f=>(f.Stat.Id??"",f.Min,f.Max)).ToArray());
         }catch(Exception){return null;} // Unfamiliar controls cannot interrupt native Search.
     }
     static IEnumerable<TradeFilter> All(IEnumerable<TradeFilter> filters){
@@ -43,7 +43,7 @@ internal sealed record AskCard(Reading Confidence, Reading Price, string Note, s
         return new(id,Status,Reason:Reason);
     }
 }
-internal static class AskEvidence
+internal static partial class AskEvidence
 {
     static readonly CultureInfo Inv=CultureInfo.InvariantCulture;
     const int MaxSellers=10;
@@ -80,7 +80,9 @@ internal static class AskEvidence
             if(string.IsNullOrWhiteSpace(raw)||raw.Length>600)return null;
             var text=Spaces.Replace(raw.RemoveSquareBrackets().Trim().ToLowerInvariant()," ");
             text=AddedRange.Replace(text,"adds $1 to $2 ");
-            if(text.Contains(','))return null;
+            // Lists of defences and multi-line unique rules contain ordinary
+            // punctuation. Ambiguous numbers still require manual inspection.
+            if(Regex.IsMatch(text,@"\d,\d",RegexOptions.CultureInvariant))return null;
             var numbers=Numbers.Matches(text).Select(x=>double.Parse(x.Value,Inv)).ToArray();
             if(numbers.Any(x=>!double.IsFinite(x)||Math.Abs(x)>10000000))return null;
             return new(Numbers.Replace(text,"#"),numbers,Absolute.IsMatch(text)||numbers.Length>2||
@@ -111,6 +113,7 @@ internal static class AskEvidence
         mapped=false;
         if(brief.Focus.Length>0){
             foreach(var cue in brief.Focus){
+                if(cue.Total!=null)continue; // Independently reconstructed below.
                 var choices=stats.Where(s=>s.Definitions.Any(d=>d.TradeIds?.Contains(cue.StatId)==true)).ToArray();
                 if(choices.Length!=1||Line.Parse(choices[0].Text) is not {} line||terms.Any(m=>m.Stat==choices[0]))return [];
                 terms.Add(new(choices[0],line,cue));
@@ -128,7 +131,7 @@ internal static class AskEvidence
         var p=item.Properties;
         if(!Eq(basis.Base,string.IsNullOrWhiteSpace(row.BaseType)?row.Type:row.BaseType)||row.Rarity!=p.Rarity||
            !row.Identified||p.Unidentified||row.Corrupted!=p.Corrupted||row.TwiceCorrupted!=p.TwiceCorrupted||
-           row.Mirrored!=p.Mirrored||row.Split!=p.Split||row.Fractured!=p.Fractured||row.Sanctified||row.Mutated||
+           row.Mirrored!=p.Mirrored||row.Split!=p.Split||row.Fractured!=p.Fractured&&basis.State?.Fractured!=true||row.Sanctified||row.Mutated||
            row.VeiledMods?.Count>0||row.IsRelic||row.StackSize>1)return false;
         if(p.Rarity==Rarity.Unique&&!Eq(row.Name,item.Name))return false;
         if(p.Rarity==Rarity.Normal&&(p.ItemLevel<=0||row.ItemLevel!=p.ItemLevel||row.ExplicitMods?.Count>0||
@@ -137,11 +140,14 @@ internal static class AskEvidence
     }
     static bool ComparableProperties(Item item,ApiItem row,ListingBasis basis){
         var p=item.Properties;
-        if(row.ExplicitMods?.Any(m=>m.Flags?.Fractured==true||m.Flags?.Desecrated==true||m.Flags?.Mutated==true)==true||
-            row.BuiltInSupport!=null||row.EnchantMods?.Count>0||row.RuneMods?.Count>0||
-            item.Stats.Any(s=>s.Category is StatCategory.Rune or StatCategory.Enchant or StatCategory.Desecrated or StatCategory.Fractured))return false;
+        if(row.ExplicitMods?.Any(m=>m.Flags?.Mutated==true)==true||
+           row.BuiltInSupport!=null||row.EnchantMods?.Count>0||
+           item.Stats.Any(s=>s.Category is StatCategory.Enchant or StatCategory.Mutated))return false;
+        if(!WardMatches(item,row))return false;
         if((row.Sockets?.Count??0)!=(p.Sockets?.Count??0))return false;
-        if(!basis.Catalyst&&(p.Quality>20||row.Quality>20)&&(row.Quality??0)!=p.Quality)return false;
+        // A locked charm with different quality can have a different duration.
+        // Never treat it as an ordinary quality upgrade in the price sample.
+        if(!basis.Catalyst&&(p.Corrupted||p.Quality>20||row.Quality>20)&&(row.Quality??0)!=p.Quality)return false;
         // The same names on an armour piece or weapon are insufficient. Compare the
         // publisher's quality-adjusted totals in the same units on both sides.
         bool Close(double? actual,double? other)=>actual is not >0||other>=actual*.87&&other<=actual*1.25;
@@ -160,7 +166,7 @@ internal static class AskEvidence
         }
         return true;
     }
-    private sealed record Offer(string Account,string Unit,decimal Amount,bool Close,bool Fresh);
+    private sealed record Offer(string Account,string Unit,decimal Amount,double Score,bool SameState,bool Fresh);
 
     internal static AskCard? Read(Item item, Brief brief, TradeService service,DateTimeOffset now){
         if(item.Game!=GameType.Poe2||brief.Basis is not {} basis||brief.Metrics.Length!=4||
@@ -179,10 +185,14 @@ internal static class AskEvidence
         var ids=service.ItemTradeResult.Result?.ToHashSet(StringComparer.Ordinal);
         if(ids==null||ids.Count==0)return Empty("Search again","No matching result","No current sample");
         var keys=SelectedLines(item,brief,out var mapped);
+        var pseudos=brief.Focus.Where(x=>x.Total!=null).ToArray();
+        var planned=pseudos.All(c=>search.Pseudos.Count(s=>s.Id==c.StatId&&s.Min==c.Minimum&&s.Max==c.Maximum)==1);
+        mapped&=planned&&pseudos.All(c=>c.Total>0&&item.PseudoStats.Count(s=>s.Id==c.StatId&&s.Value==c.Total)==1);
+        var keyCount=keys.Length+pseudos.Length;
         var p=item.Properties;
         bool plain=p.Rarity==Rarity.Normal,unique=p.Rarity==Rarity.Unique;
         bool narrow=!plain&&!unique&&brief.Focus.Length>0&&mapped&&
-            (search.HasPseudo||search.Selected.Any(s=>s.Category==StatCategory.Explicit&&keys.All(k=>k.Stat!=s)));
+            (search.Pseudos.Length!=pseudos.Length||search.Selected.Any(s=>s.Category is StatCategory.Explicit or StatCategory.Fractured or StatCategory.Crafted or StatCategory.Desecrated&&keys.All(k=>k.Stat!=s)));
         var matches=new List<Offer>();
         var seen=new HashSet<string>(StringComparer.Ordinal);
         int noPrice=0,stale=0,candidateCount=0;
@@ -196,12 +206,14 @@ internal static class AskEvidence
             var age=now-listing.Indexed;
             if(listing.Indexed!=default&&(age>AgeLimit||age<TimeSpan.FromMinutes(-5))){stale++;continue;}
             bool close=ComparableProperties(item,row,basis);
+            double score=1;
             if(!plain){
                 var mods=(row.ExplicitMods??[]).Select(m=>Line.Parse(m.Description,m.Hash)).OfType<Line>().ToArray();
-                close&=mapped&&keys.Length>0&&keys.All(k=>mods.Count(m=>k.Matches(m,unique))==1);
+                close&=mapped&&keyCount>0&&keys.All(k=>mods.Count(m=>k.Matches(m,unique))==1);
                 if(unique)close&=keys.Length==mods.Length&&mods.Length==row.ExplicitMods?.Count;
+                if(close&&!unique&&!basis.Jewel)score=Similarity(item,row,keys,pseudos,mods);
             }
-            matches.Add(new(listing.Account.Name.Trim(),unit,price.Amount,close,age<=Recent));
+            matches.Add(new(listing.Account.Name.Trim(),unit,price.Amount,close?score:0,SameOrigins(item,row),age<=Recent));
         }
         if(matches.Count==0){
             string detail=candidateCount==0?"Check base and state":stale>0?"Listings too old":noPrice>0?"No usable prices":"Check filters";
@@ -210,8 +222,10 @@ internal static class AskEvidence
         }
         // Prefer close matches. If none qualify we can describe the displayed asks,
         // but never promote a broad base search to a recommendation.
-        bool closeOnly=matches.Any(x=>x.Close);
-        var sample=matches.Where(x=>!closeOnly||x.Close).ToArray();
+        var nearGear=matches.Where(x=>x.Score>=.80).ToArray();
+        bool equipmentOnly=nearGear.Length>0&&!nearGear.Any(x=>x.SameState);
+        bool closeOnly=nearGear.Length>0&&!equipmentOnly;
+        var sample=closeOnly?nearGear.Where(x=>x.SameState).ToArray():equipmentOnly?nearGear:matches.ToArray();
         // Keep one lowest quote per seller per denomination. Pick one market by
         // independent seller count, never by nominal price or an invented FX rate.
         var groups=sample.GroupBy(x=>x.Unit)
@@ -219,7 +233,7 @@ internal static class AskEvidence
                 .Select(g=>g.OrderBy(x=>x.Amount).ThenByDescending(x=>x.Fresh).First()).OrderBy(x=>x.Amount).ToArray())
             .OrderByDescending(g=>g.Length).ThenBy(g=>g[0].Unit,StringComparer.Ordinal).ToArray();
         var primary=groups[0];
-        var offers=primary.Take(MaxSellers).ToArray();
+        var offers=primary.OrderByDescending(x=>x.Score).ThenBy(x=>x.Amount).Take(MaxSellers).OrderBy(x=>x.Amount).ToArray();
         int n=offers.Length;
         var currency=offers[0].Unit;
         int all=sample.Select(x=>x.Account).Distinct(StringComparer.OrdinalIgnoreCase).Count();
@@ -232,9 +246,10 @@ internal static class AskEvidence
         int fresh=offers.Count(x=>x.Fresh);
         var percent=(int)Math.Round(100.0*near/n,MidpointRounding.AwayFromZero);
         bool totals=p.TotalDpsWithQuality>0||p.Armour>0||p.EnergyShield>0||p.EvasionRating>0;
-        bool evidence=plain||mapped&&(keys.Length>=2||unique||totals&&keys.Length==1);
+        bool evidence=plain||mapped&&(keyCount>=2||unique||totals&&keyCount==1);
         string? reason=brief.Caution!=null?"Check the item copy and rolls before pricing.":basis.Limit;
         if(reason==null&&narrow)reason=$"Extra filters can inflate prices. Use {brief.Focus.Length} Facet {(brief.Focus.Length==1?"stat":"stats")}, then Search.";
+        if(reason==null&&equipmentOnly)reason="Similar equipped stats only. Compare the special modifiers separately.";
         if(reason==null&&!closeOnly)reason=unique?"Same name only. Compare the exact rolls.":plain?"Check implicits and sockets.":"Same base only. Check the rolls and item totals.";
         if(reason==null&&!evidence)reason="Too few verified stats. Check these offers manually.";
         if(reason==null&&mixed&&(primary.Length*4<all*3||groups[1].Length==primary.Length))reason="Mixed currencies. Compare each currency separately.";
@@ -246,12 +261,13 @@ internal static class AskEvidence
             reason="Asks are spread out. Check the cheapest comparable items.";
         bool suggest=reason==null;
         string spread=Band(low,high,currency);
-        string matchLabel=closeOnly?(plain?"Same base":unique?"Similar rolls":$"{keys.Length} matched stat{(keys.Length==1?"":"s")}"):"Base only";
+        string matchLabel=closeOnly?(plain?"Same base":unique?"Similar rolls":$"{keyCount} matched stat{(keyCount==1?"":"s")}"):"Base only";
         string confidence=!closeOnly||basis.Limit!=null||brief.Caution!=null||!evidence||narrow?"Unrated":
-            suggest&&!basis.Catalyst&&n>=7&&near*4>=n*3&&fresh*4>=n*3&&!mixed?"Medium":"Low";
+            suggest&&!basis.Catalyst&&brief.CatalogueNotice==null&&n>=7&&near*4>=n*3&&fresh*4>=n*3&&!mixed?"Medium":"Low";
         string confidenceHint=confidence switch{
             "Medium"=>CountLabel(n)+" · close rolls",
             "Low" when basis.Catalyst=>"Check quality",
+            "Low" when brief.CatalogueNotice!=null=>"Check game data",
             "Low" when n<7=>"Small sample",
             "Low" when mixed=>"Mixed currencies",
             "Low" when fresh*4<n*3=>"Check listing ages",
@@ -275,12 +291,12 @@ internal static class AskEvidence
             "Other rolls and open crafting slots may change the price.";
         var kind=suggest?AskKind.None:closeOnly&&!narrow?AskKind.Similar:AskKind.Filtered;
         var explain=suggest?AskReason.None:brief.Caution!=null||basis.Limit!=null?AskReason.CheckItem:
-            narrow?AskReason.Filters:!closeOnly?AskReason.Properties:!evidence?AskReason.Stats:
+            narrow?AskReason.Filters:equipmentOnly?AskReason.Equipment:!closeOnly?AskReason.Properties:!evidence?AskReason.Stats:
             mixed&&(primary.Length*4<all*3||groups[1].Length==primary.Length)?AskReason.Mixed:
             n<5?AskReason.Few:fresh<5||fresh*5<n*3?AskReason.Old:AskReason.Wide;
         return new(new("Price confidence",confidence,confidenceHint,confidence=="Medium"),
-            new(suggest?"Suggested ask":closeOnly&&!narrow?"Similar asks":"Filtered asks",
-                priceLabel,suggest?(low==high?matchLabel:spread):CountLabel(n)+" · "+(closeOnly?"check rolls":"base only"),suggest),
+            new(suggest?"Suggested ask":closeOnly&&!narrow?"Similar asks":equipmentOnly&&!narrow?"Equipment asks":"Filtered asks",
+                priceLabel,suggest?(low==high?matchLabel:spread):CountLabel(n)+" · "+(closeOnly?"check rolls":equipmentOnly?"check modifiers":"base only"),suggest),
             note+unitNote,why,suggest,suggest?AskState.Suggested:status,kind,n,explain);
     }
 }

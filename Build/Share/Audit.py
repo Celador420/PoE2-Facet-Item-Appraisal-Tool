@@ -8,11 +8,11 @@ def check(result, what):
 check(r.parent==app/'Verification' and r.name.startswith('Share-'), 'Unknown location')
 m=json.loads((r/'manifest.json').read_text('utf-8-sig'))
 def digest(d):return hashlib.sha256(d).hexdigest().upper()
-check(m['release']=='Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip','archive name')
+check(m['release']=='Sidekick-Facet-0.6.0-SK2026.12.7-Windows-x64.zip','archive name')
 arc=r/m['release']
 check(arc.parent==r and digest(arc.read_bytes())==m['sha256'],'archive hash')
 pub=app/'Packages/Sidekick-windows-x64-Portable.zip'
-check(digest(pub.read_bytes())=='11FA5935AC7151E78633FB6FA090CAD5A59EE19222C11246635F667C131E3041','publisher digest')
+check(digest(pub.read_bytes())=='50A1A3C417F83C88C62E9E4781281F6B081D7D3904793BAF1B4499B6F39EE995','publisher digest')
 with zipfile.ZipFile(arc) as z, zipfile.ZipFile(pub) as official:
     prefix='Sidekick + Facet/'
     ed='Files/Sidekick add-on/Edition/'
@@ -37,8 +37,8 @@ with zipfile.ZipFile(arc) as z, zipfile.ZipFile(pub) as official:
             for s in [str(app),str(Path.home()),str(r)]:
                 check(all(s.lower().encode(encoding) not in data.lower() for encoding in ['utf-8','utf-16le']),n)
         if n in ('Start here.html','Files/Facet/Data/Guide.html','Files/Facet/Data/Notices.txt'):
-            check(b'2026.12.6' in data and b'2026.12.4' not in data,n)
-            check(b'0.5.1' in data and b'1.0.0.5.2' in data and b'1.0.0.4.3' not in data, 'wrong version '+n)
+            check(b'2026.12.7' in data and b'2026.12.4' not in data,n)
+            check(b'0.6.0' in data and b'1.0.0.5.2' in data and b'1.0.0.4.3' not in data, 'wrong version '+n)
             if n.endswith('.html'):
                 check(b'from your desktop' not in data and b'once from the desktop' not in data and b'Sidekick + Facet.exe' in data, 'portable instructions '+n)
             if n.endswith('Notices.txt'):

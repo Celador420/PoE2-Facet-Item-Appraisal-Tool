@@ -70,6 +70,7 @@ internal sealed class Analyst(Catalogue c,Market m)
         if(i.Kind=="Relic"){ReferenceBook.Relic(a);return a;}
         new Highlights(c).Add(a);
         EvaluateRare(a);
+        GearComparison.Describe(a);
         Crafting(a);
         if(i.Partial||i.Locked||i.SpecialBase)a.Method="Compare the original properties. Open slots and normal crafting targets are withheld.";
         if(manual?.Alert==true&&a.Verdict!=Verdict.Investigate)a.Set(Verdict.Investigate,"Investigate","Your comparable asking prices make this worth checking.");

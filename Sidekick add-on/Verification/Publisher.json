@@ -1,8 +1,8 @@
 {
-  "release": "https://github.com/Sidekick-Poe/Sidekick/releases/tag/v2026.12.6",
-  "url": "https://github.com/Sidekick-Poe/Sidekick/releases/download/v2026.12.6/Sidekick-windows-x64-Portable.zip",
+  "release": "https://github.com/Sidekick-Poe/Sidekick/releases/tag/v2026.12.7",
+  "url": "https://github.com/Sidekick-Poe/Sidekick/releases/download/v2026.12.7/Sidekick-windows-x64-Portable.zip",
   "name": "Sidekick-windows-x64-Portable.zip",
-  "digest": "sha256:11fa5935ac7151e78633fb6fa090cad5a59ee19222c11246635f667c131e3041",
-  "bytes": 105820533,
+  "digest": "sha256:50a1a3c417f83c88c62e9e4781281f6b081d7d3904793baf1b4499b6f39ee995",
+  "bytes": 105821230,
   "matched": true
 }

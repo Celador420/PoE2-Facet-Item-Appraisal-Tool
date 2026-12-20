@@ -1,10 +1,12 @@
 # Facet for Path of Exile 2
 
-**Facet 0.5.1** · Sidekick 2026.12.6 · Windows x64 · English game client
+**Facet 0.6.0** · Sidekick 2026.12.7 · Windows x64 · English game client
 
-Hover over an item to see which modifiers work together, how well they rolled and what other players are asking for similar gear.
+Hover over an item and press **Ctrl+D** to see which modifiers work together, how well they rolled and what other players are asking for similar gear.
 
-**[Download the Windows app](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip)** · [Watch the 21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.5.1)
+**[Download Facet Setup for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.6.0/Facet-Setup-0.6.0.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.6.0/Sidekick-Facet-0.6.0-SK2026.12.7-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.6.0) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+
+Setup includes both Facet and its paired Sidekick. Version 0.6.0 adds mouse side buttons, searches using combined attributes and resistances, and stricter checks on which listings can set a suggested price.
 
 | Default shortcut | What you get |
 | --- | --- |
@@ -18,7 +20,7 @@ Hover over an item to see which modifiers work together, how well they rolled an
 ## Try it on one item
 
 1. Exit other copies of Sidekick and Facet from their tray menus. Pause any other overlay that also uses **Ctrl+D**.
-2. Extract the entire Windows ZIP into a new writable folder. Keep **Files** next to **Sidekick + Facet.exe**. Open that launcher once to start both apps. The Items login is optional.
+2. Run **Facet Setup**, choose **Install both**, then open **Facet (PoE 2)** from Start. [Upgrading an existing copy?](#updating-the-paired-edition) For a portable ZIP, extract the entire folder and keep **Files** beside **Sidekick + Facet.exe**. Open that launcher once to start both apps. The Items login is optional.
 3. Hover over an identified item in your inventory. Press **Ctrl+Alt+D** and wait for **Checking…** to finish. Drag the title bar to move the card. **Pin** keeps it open while you check another item.
 4. To see the offers behind a price, hover over the item and press **Ctrl+D**. Check the selected modifiers and compare actual rolls. When available, **Undo Facet stats → Search** returns to the ordinary Sidekick filters.
 
@@ -32,6 +34,7 @@ The full view also shows listings in other currencies. Facet counts one currency
 | --- | --- |
 | **Suggested ask** | A starting price based on recent, closely matched sellers. For a faster sale, check the cheapest comparable items first. |
 | **Similar asks** | Comparable items, but the sample may be small, old or inconsistent. Check the offers. |
+| **Equipment asks** | Similar equipped benefits with a different fracture, special modifier or rune. Judge the crafting value separately. |
 | **Filtered asks** | The filters or item properties make the comparison less reliable. Check rolls, sockets and item totals. |
 | **No usable price** | Read the reason and inspect the search. An unpriced item can still be valuable. |
 
@@ -40,6 +43,7 @@ Facet takes the lowest matching ask per seller, up to ten sellers. A suggestion 
 ## Shortcuts and tray controls
 
 - **Change keys** by right-clicking the turquoise diamond near the clock. Select **Settings and shortcuts**, click a binding, press the new keys and choose **Apply**. Try **F7** for a one-key quick card. **Defaults → Apply** restores both defaults.
+- **Mouse 4 or Mouse 5** can be assigned directly. Keep the pointer over the chosen binding while pressing the button. Windows still sends the button to the game, so use an unassigned one. If your mouse software maps it to F7, select F7 instead and keep a single mapping.
 - **Reopen** by clicking the diamond. The main window’s **X** hides it. The card’s **×** dismisses just the card. Windows may put the diamond under the arrow by the clock.
 - **Quit** by right-clicking the diamond and choosing **Exit Facet and Sidekick**.
 - **Remove** by exiting first, running **Uninstall Facet.exe** beside the launcher and confirming. Verified program files move to **Cleanup**. Personal data, modified files and separate installations stay in place.
@@ -53,10 +57,12 @@ Facet takes the lowest matching ask per seller, up to ten sellers. A suggestion 
 
 ### Updating the paired edition
 
-Use the [latest Facet release](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/latest) for upgrades. Facet hides the stock Sidekick update banner in paired sessions because the stock installer cannot update the paired module. Manual version checks remain available. Exit both apps from the tray and extract the new ZIP into a fresh folder. Keep your previous folder until you have moved any saved items.
+Exit both paired apps from the tray before replacing them. Run the new **Facet Setup** once and choose **Update both**. To update a portable installation, select the folder containing **Sidekick + Facet.exe**. A recognised local development edition offers **Install + import**, which copies existing preferences and saved items to a new install while keeping the original. Changed program files need review. The previous program files go to a nearby **Cleanup** folder.
+
+The installer contains the tested pair. It does not check for new versions on startup. Download each update from the [Facet releases](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases). Keep any separate stock Sidekick installation and use one at a time. Both can use the same Windows Sidekick profile. Only Facet releases update the modified Items module. Manual version checks remain available.
 
 ## Source and credits
 
-The [build guide](docs/BUILD.md) covers the source, the pinned input kit, tests and portable packaging. Players only need the Windows ZIP.
+The [build guide](docs/BUILD.md) covers the source, the pinned input kit, tests and setup packaging. See [catalogue verification](docs/Catalogue.md) for the confirmed game data versions.
 
 This independent, unsigned project includes a modified edition of [Sidekick](https://github.com/Sidekick-Poe/Sidekick) under its [MIT licence](licenses/Sidekick.txt). See the [third-party notices](licenses/Data-notices.txt) for data and reference sources. Grinding Gear Games and the Sidekick maintainers have not endorsed this edition.

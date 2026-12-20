@@ -10,8 +10,8 @@ official=json.loads((verify/'Publisher.json').read_text('utf-8-sig'))
 archive=root.parent/'Packages'/official['name']
 mod='Sidekick.Modules.Items.dll'
 module=root/'Build/Module/bin/Release/net10.0'/mod
-publisher_digest='11fa5935ac7151e78633fb6fa090cad5a59ee19222c11246635f667c131e3041'
-source='b98389008bd4efd3a41edd80a15b525ca73d3231'
+publisher_digest='50a1a3c417f83c88c62e9e4781281f6b081d7d3904793baf1b4499b6f39ee995'
+source='dec0a3a53fb91aba5a35e99f4fb8b2e4755c6a77'
 def sha(data):
     return hashlib.sha256(data).hexdigest().upper()
 def filehash(path):
@@ -74,7 +74,7 @@ deploy(manifest,lines.encode('ascii'))
 check(not (folder/'Update.exe').exists() and not (folder/'sq.version').exists(),'installer files in custom edition')
 deps=json.loads((folder/'Sidekick.deps.json').read_text('utf-8-sig'))
 deployed=deps['targets'][deps['runtimeTarget']['name']]
-check(deployed['Sidekick.Web/2026.12.6']['dependencies']['Sidekick.Modules.Items']=='1.0.0','incompatible item ABI')
+check(deployed['Sidekick.Web/2026.12.7']['dependencies']['Sidekick.Modules.Items']=='1.0.0','incompatible item ABI')
 stock=root/'Vendor/Stock/current'
 check(filehash(stock/mod)==original,'verified upstream item module differs from pinned archive')
 summary=[f'Sidekick + Facet local edition · {datetime.datetime.now().astimezone().isoformat()}',

@@ -42,6 +42,9 @@ internal static class SmartSearch
             !item.Definition.SupportsTrade||item.Properties.Unidentified||
             !Same(item.Properties.Rarity.ToString(),basis.Rarity)||!Same(item.TradeItem?.Type,basis.Base)||
             basis.Rarity!="Magic"&&!Same(item.Type,basis.Base))return false;
+        if(basis.State is {} state&&(state.Corrupted!=item.Properties.Corrupted||state.Fractured!=item.Properties.Fractured||
+            state.Desecrated!=item.Properties.Desecrated||item.Properties.TwiceCorrupted||item.Properties.Mirrored||
+            state.Ward!=item.Properties.RunicWard||state.HasRunes!=item.Stats.Any(s=>s.Category==global::Sidekick.Game.Parser.Stats.StatCategory.Rune)))return false;
         if(basis.Rarity=="Unique")return Same(item.Name,raw.Name)&&Same(item.Name,item.TradeItem?.Name);
         if(basis.Rarity=="Normal")return Same(basis.Base,item.TradeItem?.Type)&&item.Properties.ItemLevel>0;
         adjusted=StatPlan.ForItem(item,raw);

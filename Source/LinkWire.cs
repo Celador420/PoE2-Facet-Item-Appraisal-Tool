@@ -12,7 +12,7 @@ internal enum AskState { Waiting, Suggested, Few, Spread, NoMatches, Manual, Fai
 // No listing text, seller identity, currency conversions or arbitrary messages cross the pipe.
 // Observed asks have a separate type. They never qualify as a suggested price.
 internal enum AskKind { None, Similar, Filtered }
-internal enum AskReason { None, Filters, Properties, Stats, Few, Old, Mixed, Wide, Empty, Different, NoPrice, CheckItem }
+internal enum AskReason { None, Filters, Properties, Stats, Few, Old, Mixed, Wide, Empty, Different, NoPrice, CheckItem, Equipment }
 internal sealed record AskUpdate(long For,AskState State,string Amount="",string Grade="",
     AskKind Kind=AskKind.None,int Sellers=0,AskReason Reason=AskReason.None){
     private static bool Price(string? text,bool range){
@@ -41,12 +41,13 @@ internal sealed record AskUpdate(long For,AskState State,string Amount="",string
 }
 internal sealed record Request(long Number,CardAction Action,long Target,string Item,AskUpdate? Update=null);
 public sealed record Reading(string Label,string Value,string Hint,bool Strong=false);
-public sealed record Comparison(string Label,string Threshold,string StatId,double? Minimum,double? Maximum);
+public sealed record Comparison(string Label,string Threshold,string StatId,double? Minimum,double? Maximum,double? Total=null,bool Combined=false);
 // Listing analysis stays in Sidekick. A quick check returns a bounded aggregate or a status.
 public sealed record GearMinimum(string Property,int Minimum);
-public sealed record ListingBasis(string Base,string Rarity,int Lines,bool Jewel,bool Catalyst,string? Limit,string[] NativeStats);
+public sealed record CopiedState(bool Corrupted,bool Fractured,bool Desecrated,int Ward,bool HasRunes);
+public sealed record ListingBasis(string Base,string Rarity,int Lines,bool Jewel,bool Catalyst,string? Limit,string[] NativeStats,CopiedState? State=null);
 public sealed record Brief(string Name,string Meta,string Title,string Reason,string Tone,string Stats,
-    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null)
+    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool CanCompare=>Caution==null&&Metrics.Length==4&&Basis is {Limit:null,Base.Length:>0} basis&&
