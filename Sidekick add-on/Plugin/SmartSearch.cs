@@ -11,8 +11,7 @@ using TradeFilter=Sidekick.Game.Parser.Filters.Types.TradeFilter;
 
 namespace Sidekick.Modules.Items.FacetLink;
 
-// Only a fresh, user-triggered item copy can initiate a search. Both shortcuts use
-// the same native filters and the same Sidekick trade service and rate limits.
+// Both paths build native filters. Only the quick path prepares a query on copy.
 internal static class SmartSearch
 {
     internal static async Task<List<TradeFilter>> Build(Item item, PropertyParser properties,
@@ -45,7 +44,13 @@ internal static class SmartSearch
         if(basis.State is {} state&&(state.Corrupted!=item.Properties.Corrupted||state.Fractured!=item.Properties.Fractured||
             state.Desecrated!=item.Properties.Desecrated||item.Properties.TwiceCorrupted||item.Properties.Mirrored||
             state.Ward!=item.Properties.RunicWard||state.HasRunes!=item.Stats.Any(s=>s.Category==global::Sidekick.Game.Parser.Stats.StatCategory.Rune)))return false;
-        if(basis.Rarity=="Unique")return Same(item.Name,raw.Name)&&Same(item.Name,item.TradeItem?.Name);
+        if(basis.Rarity=="Unique"){
+            if(!Same(item.Name,raw.Name)||!Same(item.Name,item.TradeItem?.Name))return false;
+            if(!Spirit.Applies(item))return true;
+            adjusted=Spirit.Identify(item,raw);
+            plan=StatPlan.Create(item,filters,adjusted);
+            return plan is {Count:1};
+        }
         if(basis.Rarity=="Normal")return Same(basis.Base,item.TradeItem?.Type)&&item.Properties.ItemLevel>0;
         adjusted=StatPlan.ForItem(item,raw);
         plan=StatPlan.Create(item,filters,adjusted);
@@ -98,7 +103,7 @@ internal sealed class QuickPricing(IServiceScopeFactory scopes,FacetInbox inbox)
             var props=item.Properties;
             // Do not spend a request on a comparison that cannot possibly support
             // an ask. The full window can still show these weaker browsing results.
-            if(plan is {Count:1}&&!(props.TotalDpsWithQuality>0||props.Armour>0||props.EvasionRating>0||props.EnergyShield>0))
+            if(plan is {Count:1}&&!Spirit.Applies(item)&&!(props.TotalDpsWithQuality>0||props.Armour>0||props.EvasionRating>0||props.EnergyShield>0))
                 return new(id,AskState.Insufficient);
             plan?.Toggle();
             var offers=provider.GetRequiredService<TradeService>();

@@ -172,10 +172,11 @@ internal static partial class AskEvidence
         if(item.Game!=GameType.Poe2||brief.Basis is not {} basis||brief.Metrics.Length!=4||
            item.Properties.Unidentified||!Eq(item.Properties.Rarity.ToString(),basis.Rarity))return null;
         if(service.IsLoading&&service.TradeItems.Count==0)return Empty("Loading…","Sidekick search","Waiting for offers");
+        if(service.Rejected!=null)return Empty("Edit filters","See Trade","Filter rejected");
         if(!string.IsNullOrEmpty(service.ResultError))return Empty("Search again","Results incomplete","Search failed");
         if(service.ItemTradeResult==null){
             if(brief.Metrics[3].Value!="Unknown")return null;
-            return Empty("Click Search",brief.Focus.Length>0?"Apply stats first":"Use Sidekick filters","Needs listings");
+            return Empty("Click Search","Choose filters","Needs listings");
         }
         if(service.FacetSearch is not {} search||search.Subject!=item.Id||
            !ReferenceEquals(search.Response,service.ItemTradeResult))
@@ -184,6 +185,11 @@ internal static partial class AskEvidence
         if(rows.Count==0)return Empty("No listings","Broaden the search","No sellers");
         var ids=service.ItemTradeResult.Result?.ToHashSet(StringComparer.Ordinal);
         if(ids==null||ids.Count==0)return Empty("Search again","No matching result","No current sample");
+        bool spirit=Spirit.Applies(item);
+        if(spirit){
+            brief=Spirit.Identify(item,brief);
+            if(brief.Caution!=null)return Empty("Check Spirit","Compare manually","Unverified effect");
+        }
         var keys=SelectedLines(item,brief,out var mapped);
         var pseudos=brief.Focus.Where(x=>x.Total!=null).ToArray();
         var planned=pseudos.All(c=>search.Pseudos.Count(s=>s.Id==c.StatId&&s.Min==c.Minimum&&s.Max==c.Maximum)==1);
@@ -209,8 +215,18 @@ internal static partial class AskEvidence
             double score=1;
             if(!plain){
                 var mods=(row.ExplicitMods??[]).Select(m=>Line.Parse(m.Description,m.Hash)).OfType<Line>().ToArray();
+                bool complete=mods.Length==row.ExplicitMods?.Count;
+                if(spirit){
+                    // The native copy can include the fixed Golden Charm bonus as
+                    // an explicit. Accept either layout, never another effect.
+                    if(!complete||mods.Length>2||!mapped||keys.Length!=1)continue;
+                    mods=mods.Where(m=>m is not { Key:"#% increased rarity of items found", Values:[15] }).ToArray();
+                    if(mods.Length!=1||mods[0].Key!=keys[0].Text.Key||
+                        mods[0].Values is not [>=10 and <=20]||mods[0].Values[0]%1!=0||
+                        mods[0].Hash is {Length:>0} hash&&hash!=brief.Focus[0].StatId)continue;
+                }
                 close&=mapped&&keyCount>0&&keys.All(k=>mods.Count(m=>k.Matches(m,unique))==1);
-                if(unique)close&=keys.Length==mods.Length&&mods.Length==row.ExplicitMods?.Count;
+                if(unique)close&=keys.Length==mods.Length&&complete;
                 if(close&&!unique&&!basis.Jewel)score=Similarity(item,row,keys,pseudos,mods);
             }
             matches.Add(new(listing.Account.Name.Trim(),unit,price.Amount,close?score:0,SameOrigins(item,row),age<=Recent));

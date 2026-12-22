@@ -3,6 +3,7 @@ internal enum Verdict { Routine, Level, Review, Base, Investigate, Identify, Ref
 internal sealed class Result(Item item)
 {
     internal Item Item=item;
+    internal GearReading? Review;
     internal Quote Price=new();
     internal Fit Fit=Fit.Empty;
     internal Combination? Pair;
@@ -39,6 +40,7 @@ internal sealed class Analyst(Catalogue c,Market m)
     internal Result Analyse(Item i,Quote? manual=null){
         var result=AnalyseCore(i,manual);
         c.Reference.AddLevels(result);
+        EquipmentReview.Apply(c,result);
         return result;
     }
     Result AnalyseCore(Item i,Quote? manual){
@@ -51,7 +53,7 @@ internal sealed class Analyst(Catalogue c,Market m)
             return a;
         }
         if(i.Unidentified){
-            a.Set(Verdict.Identify,"Identify first",i.UnidTier>0?$"Drop tier {i.UnidTier} does not reveal the individual modifiers.":"The hidden modifiers determine most of this item’s value.");
+            a.Set(Verdict.Identify,"Identify first",i.UnidTier>0?$"Drop tier {i.UnidTier} improves the starting odds. Identify to see the actual rolls. T1 is strongest on a modifier.":"The hidden modifiers determine most of this item’s value.");
             a.Quality="Hidden";a.RollHint=i.UnidTier>0?"Drop tier "+i.UnidTier:"Identify in town";return a;
         }
         if(i.Variant is {} variant){variant.Apply(a);return a;}
@@ -97,7 +99,8 @@ internal sealed class Analyst(Catalogue c,Market m)
         var rolls=i.Mods.Where(x=>x.Source=="unique").SelectMany(x=>x.Quality).ToArray();
         int max=rolls.Count(x=>x>=.9999);a.Maxed=max;
         int unknown=i.Mods.Where(x=>x.Source=="unique").SelectMany(x=>x.Lines).Count(l=>l.Direction==0&&l.Values.Any(v=>v.Range?.Variable==true));
-        a.Quality=rolls.Length==0?unknown>0||i.Uncertain||i.UniqueInfo?.Lines.Length==0?"Unrated":"Fixed / n.a.":max==rolls.Length&&unknown==0?"Max rolls":rolls.Average()>=.8?"High rolls":rolls.Average()<=.2?"Low rolls":"Mixed";
+        a.Quality=rolls.Length==0?unknown>0||i.Uncertain||i.UniqueInfo?.Lines.Length==0?"Unrated":"Fixed / n.a.":
+            unknown>0?"Partial":max==rolls.Length?"Max rolls":rolls.All(r=>r>=.65)?"High rolls":rolls.All(r=>r<=.25)?"Low rolls":"Mixed";
         a.RollHint=rolls.Length>0?$"{max}/{rolls.Length} at max":"No scored ranges";
         if(i.IncompleteUnique||i.Uncertain){
             a.Quality="Partial";
@@ -133,18 +136,32 @@ internal sealed class Analyst(Catalogue c,Market m)
             "Hand of Wisdom and Action"=>("Attribute stack","Compare damage and speed scaling with the attributes a buyer would stack."),
             _=>("Unique effect","Compare the exact base and variable effects before listing.")
         };
+        if(curated.Item1=="Unique effect"&&!i.IncompleteUnique&&!i.Uncertain&&i.UniqueInfo!=null){
+            // Show a distinguishing effect alongside actual rolls on ordinary
+            // named uniques. Keep the specific advice above on unusual mechanics.
+            var effects=i.Mods.Where(x=>x.Source=="unique"&&x.Clear).SelectMany(x=>x.Lines).ToArray();
+            var variable=effects.Where(l=>l.Values.Any(v=>v.Range?.Variable==true)).Select(l=>l.Display).ToArray();
+            var defining=effects.Where(l=>l.Values.Length==0&&l.Display.Length is >5 and <=62)
+                .OrderByDescending(l=>l.Display.Contains("Charge on use")).Select(l=>l.Display).FirstOrDefault();
+            if(variable.Length>0){
+                var summary=Join(defining,variable[0],defining==null?variable.ElementAtOrDefault(1):null);
+                if(summary.Length<=117)curated=(defining?.Contains("Charge on use")==true?"On use":curated.Item1,summary);
+            }
+        }
         curated=(curated.Item1,Highlights.Unique(i,curated.Item2));
         a.Synergy=curated.Item1;a.SynergyHint="Build dependent";
         a.Notes.Add(curated.Item2);
         if(i.Locked||i.Uncertain||i.SpecialBase){
-            a.Set(a.Price.Alert?Verdict.Investigate:Verdict.Review,"Check variant","Match this exact version and its restrictions before comparing prices.");return;
+            var why=i.Corrupted&&!i.Uncertain&&!i.IncompleteUnique&&!i.SpecialBase&&i.UniqueInfo!=null&&curated.Item2.Length<=117
+                ?Join("Corrupted",curated.Item2):"Match this exact version and its restrictions before comparing prices.";
+            a.Set(a.Price.Alert?Verdict.Investigate:Verdict.Review,"Check variant",why);return;
         }
         if(i.Jewel||i.UniqueInfo?.Variable==true||i.Name is "Indigon" or "Scold's Bridle" or "Pledge of Absolution" or "Ingenuity" or "Ventor's Gamble" or "The Adorned" or "Widowhail" or "Temporalis"){
             a.Set(Verdict.Investigate,"Check exact rolls",curated.Item2);return;
         }
         if(max>0&&rolls.Length>0||a.Price.Alert||rolls.Any(x=>x>.95)){
             a.Set(Verdict.Investigate,"Investigate",max>0?$"{max} maximum roll{(max>1?"s":"")}. "+curated.Item2:curated.Item2);
-        }else if(a.Price.Ex==null)a.Set(Verdict.Review,"Check manually",a.Price.Evidence);
+        }else if(a.Price.Ex==null)a.Set(Verdict.Review,"Compare unique",curated.Item2);
         else a.Set(Verdict.Reference,"Compare rolls",curated.Item2);
     }
     static bool ExtraSockets(Item i){

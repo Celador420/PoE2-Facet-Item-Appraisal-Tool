@@ -16,7 +16,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 [assembly:AssemblyTitle("Facet Setup")]
-[assembly:AssemblyVersion("0.6.0.0")]
+[assembly:AssemblyVersion("0.8.0.0")]
 
 internal static class Install {
     const string App="Sidekick + Facet.exe", Data="Files/Checksums.sha256";

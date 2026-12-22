@@ -67,6 +67,7 @@ internal static class FacetSession
     private static int serving;
     internal static void Serve(QuickCheckKeybindHandler quick,IServiceProvider? services,IApplicationService? app){
         if(!Connected||app==null||services==null||Interlocked.Exchange(ref serving,1)!=0)return;
+        WindowsSession.Ready(app);
         _=Task.Run(()=>PairControl.Listen(Id,Owner,async command=>{
             if(command.Action==PairAction.Exit)return new PairReply(PairStatus.Ok);
             var full=services.GetRequiredService<global::Sidekick.Modules.Items.Keybinds.PriceCheckItemKeybindHandler>();
@@ -112,6 +113,7 @@ internal static class FacetSession
         Connected=Wire.Parse(Environment.GetEnvironmentVariable(Wire.Variable),out Owner,out Id);
         // Keep the session name out of the web view and other subsequently launched processes.
         Environment.SetEnvironmentVariable(Wire.Variable,null);
+        if(Connected)WindowsSession.Register(Owner);
     }
     private static async Task<Brief> Send(Request r){
         using var limit=new CancellationTokenSource(2500);

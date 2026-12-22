@@ -26,7 +26,7 @@ internal static partial class Check {
         foreach(var f in all){
             var probe=new StatFilter(f.Stat,item.Game){Checked=true,Min=1};
             var model=new Query();probe.PrepareTradeRequest(model,item);
-            Console.WriteLine("Relic actual request · "+item.ItemClass.Type+" · "+f.Stat.Category+" · "+string.Join(" ",model.Stats.SelectMany(grp=>grp.Filters).Select(ff=>ff.Id)));
+            Console.WriteLine("Relic actual request · "+item.ItemClass?.Type+" · "+f.Stat.Category+" · "+string.Join(" ",model.Stats.SelectMany(grp=>grp.Filters).Select(ff=>ff.Id)));
         }
         Console.WriteLine("Relic mapping "+brief.Title+" · "+(plan==null?"manual":"exact"));
         if(brief.Title=="Faster relic runs"){

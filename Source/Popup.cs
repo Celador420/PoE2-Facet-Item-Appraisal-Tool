@@ -66,6 +66,10 @@ internal static partial class Cards
             (compact?"Price conf.":"Price confidence",price.Confidence,price.Confidence=="None"?price.Disputed?"Rates disagree":a.Item.Unidentified?"Unidentified":a.Item.Gear&&!a.Item.Unique?"Needs listings":price.Lines.Count>0?"Insufficient data":"No recent match":price.Reference?"Listings only":price.Basis=="Manual prices"?"Your matches":"Hourly trades",price.Confidence=="Low"?Gold:Muted),
             (price.Reference?"Value · ref":"Value",price.Value,price.Reference?"Name + base only":price.Ex==null?a.Item.Family is "Currency" or "Augment"?"Check exchange":"Check listings":price.Basis,price.Ex==null?Muted:Ink)
         };
+        if(a.Review is {} review){
+            metrics[0]=("Core rolls",review.Quality,"60%+ of max",review.Strong>=2?Mint:Ink);
+            metrics[1]=("Synergy",review.Use,review.Hint,review.Strong>=2?Mint:Ink);
+        }
         return metrics;
     }
     public static FrameworkElement Metrics(Result a,bool compact=false,bool linkedQuick=false,AskUpdate? quote=null){
@@ -112,7 +116,7 @@ internal static partial class Cards
                 hint.ToolTip=m.Item3;stack.Children.Add(hint);
             }
             var b=Box(stack,compact?Rail:Card,8,compact?M(8,7,8,8):M(13,11,11,12),M(0,0,k==3?0:compact?5:9));
-            b.ToolTip=k switch{0=>"Affix tier and the roll inside its range. Fixed values are separate.",1=>"How many modifiers help a single supported build.",2=>"Confidence in price evidence only. This is not a probability of sale.",_=>price.Evidence};
+            b.ToolTip=k switch{0 when a.Review!=null=>EquipmentReview.Explanation(a.Review),0=>"Affix tier and the roll inside its range. Fixed values are separate.",1=>"How many modifiers help a single supported build.",2=>"Confidence in price evidence only. This is not a probability of sale.",_=>price.Evidence};
             return(k==3?-1.14:-1d,(UIElement)b);
         }).ToArray();
         return Cols(cols);

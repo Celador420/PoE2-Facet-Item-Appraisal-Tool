@@ -9,7 +9,7 @@ internal sealed partial class Desk
     private bool syncing,applying;
     private string? keyNotice;
     private string KeysLabel=>PairKeys.Label(bindings.Full)+"   ·   "+PairKeys.Label(bindings.Quick);
-    private string PairTip=>PairKeys.Label(bindings.Full)+" opens matching offers in Sidekick. "+
+    private string PairTip=>PairKeys.Label(bindings.Full)+" opens the editor. Choose your filters and press Search. "+
         PairKeys.Label(bindings.Quick)+" checks prices on the floating card. Drag the title to move it. Pin holds the card between checks.";
     private static PairKeys? LoadPair(){
         try{

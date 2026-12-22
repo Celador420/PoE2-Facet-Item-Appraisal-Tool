@@ -1,17 +1,17 @@
-# Build Facet 0.6.0
+# Build Facet 0.8.0
 
-These steps are for developers rebuilding the paired app. The [published 0.5.1 ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip) is also the upgrade test input.
+These steps are for developers rebuilding the paired app. Use the original player ZIPs from [0.6.0](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.6.0), [0.5.1](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.5.1) and [0.5.0](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.5.0) for upgrade tests. The test verifies their SHA-256 values.
 
 ## Prepare a clean checkout
 
-Use this checkout with the [existing 0.5.0 build kit](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-build-inputs.zip). Verify the kit against the [0.5.0 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/SHA256SUMS.txt). The [0.5.1 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/SHA256SUMS.txt) identify the older Windows ZIP used for upgrade tests. Keep both the kit and working directory private.
+Use this checkout with the [0.8.0 build kit](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.8.0/Facet-0.8.0-build-inputs.zip). Verify the kit against the [0.8.0 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.8.0/SHA256SUMS.txt). The [0.5.1 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.1/SHA256SUMS.txt) identify the older Windows ZIP used for upgrade tests. Keep both the kit and working directory private.
 
 Use Windows x64, PowerShell 7, a Microsoft-signed .NET 8 SDK with the Windows Desktop targeting pack and runtime, and 64-bit CPython 3.11 or newer from the Python Software Foundation. The portable tests also use Node.js with built-in WebSocket support, Microsoft Edge and the Microsoft C# compiler supplied with the Windows .NET Framework. Use short paths and fresh directories outside the checkout.
 
 From the root of the checkout in PowerShell, point the first command at the downloaded kit ZIP.
 
 ```powershell
-.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Facet-0.5.0-build-inputs.zip" -Destination 'D:\FacetInputs'
+.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Facet-0.8.0-build-inputs.zip" -Destination 'D:\FacetInputs'
 .\Build-Local.ps1 -Kit 'D:\FacetInputs' -Output 'D:\FacetBuild' -Portable
 ```
 
@@ -19,17 +19,45 @@ From the root of the checkout in PowerShell, point the first command at the down
 
 | Upstream archive | Cache location | Verification |
 | --- | --- | --- |
-| [Sidekick 2026.12.7](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v2026.12.7) | `Packages/Sidekick-windows-x64-Portable.zip` | [Publisher SHA-256](../Sidekick%20add-on/Verification/Publisher.json) and [verified source commit](https://github.com/Sidekick-Poe/Sidekick/commit/dec0a3a53fb91aba5a35e99f4fb8b2e4755c6a77) |
+| [Sidekick 2026.12.8](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v2026.12.8) | `Packages/Sidekick-windows-x64-Portable.zip` | [Publisher SHA-256](../Sidekick%20add-on/Verification/Publisher.json) and [verified source commit](https://github.com/Sidekick-Poe/Sidekick/commit/7b9dce288bbfcb5138f752be57651735d9d3767f) |
 | [Microsoft .NET SDK 10.0.405](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) | `Sidekick add-on/Vendor/dotnet-sdk-10.0.405-win-x64.zip` | Microsoft SHA-512 and a Microsoft signature check on the extracted SDK executable |
 
 The [input inventory](../build-inputs.json) pins every file by SHA-256. It includes game data 1.0.0.5.2, six embedded catalogue resources, stat mappings, offline fixtures and the selected upstream source files. The patch also checks the source files against their Git blob IDs. No active installation, personal profile, game login or live listing search is needed.
 
 ## Find the output
 
-- With `-Portable`, **Facet-Setup-0.6.0.exe** and the verified player ZIP appear at the top of the output folder. The installer embeds the exact tested ZIP. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
+- With `-Portable`, **Facet-Setup-0.8.0.exe** and the verified player ZIP appear at the top of the output folder. The installer embeds the exact tested ZIP. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
 - Omit `-Portable` to build only the local development edition and run its integration checks. Read **Sidekick add-on/Verification/Bridge.log** and **Verification/App SHA256.txt** in the output.
 - After exiting other copies, run `& 'D:\FacetBuild\App 0.4\Facet.exe' --sidekick` to launch the paired development edition. The historical **App 0.4** folder keeps older launchers working.
 - The release checksums identify one build. A new compilation can have different hashes. Share only the verified player installer or ZIP. Other directories contain tests and build inputs.
+
+## Check the editor and assessment
+
+The paired PoE 2 filter component must build independently of the assessment task. On open or reset, start with the modifier and pseudo-stat filters clear. Keep the player's non-stat preferences. Only the native Search action or an explicit retry of a rejected stat submits the editor. Applying or undoing an optional Facet plan is an edit.
+
+- Run the linked tests against the compiled Razor component. The checks exercise a missing suggestion, late response, user edits, reset, change of item, disposal and one deliberate submission. The portable check also exercises the isolated Windows desktop and the two shutdown scenarios.
+- Keep the identified gear assessment independent of filter preparation, quick pricing and listing confidence. The existing catalogue resolves each modifier by base and side. See [the decision rules](Equipment.md) and the portable test cases in `Tests/Equipment.cs`.
+- Review changes to acceptance labels, combinations, catalogue examples and level decisions before updating regression hashes. Compare the parser, stat directions, search structures and export reports separately. Keep real item copies and any resulting reports outside the checkout.
+
+## Verify Ritual, trade errors and charm variants
+
+The linked suite supplies a named in-memory HTTP handler for a rejected Igniferis modifier and a rate limit. It exercises the real editor, checks a single explicit retry, preserves other selections, and refuses stale responses. Ritual tests cover the rendered cost and total inputs, cross-item comparison, invalid values and expiration. All nine Spirits need exact native IDs and matching sellers.
+
+For the additional offline language test, run the following from the build output in PowerShell after Build-Local completes. This uses the private, verified SDK. It tests a Russian Prospero coin and its stat filters independently of desktop valuation.
+
+```powershell
+Push-Location 'Sidekick add-on'
+try {
+    & .\Vendor\sdk\dotnet.exe Tests/bin/Release/net10.0/Facet.Link.Tests.dll --coin
+    if ($LASTEXITCODE) { throw 'Coin check failed' }
+} finally { Pop-Location }
+```
+
+## Check Windows shutdown
+
+`Build/Share/Pair-test.ps1` runs two processes on an isolated Avalonia desktop. The first reproduces two errors in the upstream window close path, then checks the response to a shutdown query, cancellation, retry and confirmation. The second uses Sidekick’s real tray exit method. Every message targets the test process’s own hidden platform window. No system shutdown or sign-out is requested.
+
+The guard in `Sidekick add-on/Plugin/WindowsSession.cs` applies only to the paired Windows process. When changing Sidekick or Avalonia versions, revisit the platform window class and the order in which the upstream app closes windows and disposes services. If the original exceptions no longer reproduce, review whether the guard can be removed. Include a normal Windows shutdown in manual testing on a suitable test machine.
 
 ## Check an upgrade
 
@@ -37,7 +65,9 @@ The release installer supports `--verify` to check its embedded ZIP without inst
 
 ```powershell
 $work = (Get-Item 'D:\FacetBuild\Verification\Share-*').FullName
-& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA' -Previous 'D:\Checks\Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip'
+& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA060' -Previous 'D:\Checks\Sidekick-Facet-0.6.0-SK2026.12.7-Windows-x64.zip'
+& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA051' -Previous 'D:\Checks\Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip'
+& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA050' -Previous 'D:\Checks\Sidekick-Facet-0.5.0-SK2026.12.6-Windows-x64.zip'
 ```
 
 ## Review a Sidekick release
@@ -48,7 +78,7 @@ Use the official [Windows x64 portable release](https://github.com/Sidekick-Poe/
 python -B Build/pin_partner.py D:\Checks\release.json D:\Checks\commit.json D:\Checks\tree.json D:\Checks\Sidekick-windows-x64-Portable.zip D:\FacetInputs
 ```
 
-For a compatible version, repeat with `--apply` in a working copy, review the changes, update the documentation, restore fresh inputs and repeat the complete build and installer tests. The helper checks the release digest and size, each assembly's version and commit, and every Git blob used by the Items module and generator. All 134 inputs were identical between 2026.12.6 and 2026.12.7. A difference stops the refresh for source review. The paired build reuses the publisher's Windows files and builds the modified Items module. A player upgrade only runs Setup.
+For a compatible version, repeat with `--apply` in a working copy, review the changes, update the documentation, restore fresh inputs and repeat the complete build and installer tests. The helper checks the release digest and size, each assembly's version and commit, and every Git blob used by the Items module and generator. For 2026.12.8, four of 134 source inputs changed from 2026.12.7. The reviewed changes cover two nullable item class checks, the Windows focus path and its platform reference. They are in the new 0.8.0 kit. A difference stops the refresh for source review. The paired build reuses the publisher's Windows files and builds the modified Items module. A player upgrade only runs Setup.
 
 See [catalogue verification](Catalogue.md) for the independent game version checks.
 

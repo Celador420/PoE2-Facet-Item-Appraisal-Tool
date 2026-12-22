@@ -83,15 +83,16 @@ internal sealed partial class Desk
         Close();
     }
     internal async void RequestExit(){
-        if(closed||exiting||askingExit)return;
+        if(closed||exiting||askingExit||sessionEnding)return;
         if(!linked||host?.Running!=true){CloseProcess();return;}
         askingExit=true;
         try{
             // The child acknowledges the request before calling Sidekick's own Shutdown method.
             var result=await host.Control(new(PairAction.Exit),4000);
-            if(closed||exiting)return;
-            if(result?.Status==PairStatus.Ok&&await host.WaitForStop()) {CloseProcess();return;}
-            if(!host.Running){CloseProcess();return;}
+            if(closed||exiting||sessionEnding)return;
+            bool stopped=result?.Status==PairStatus.Ok&&await host.WaitForStop();
+            if(closed||exiting||sessionEnding)return;
+            if(stopped||!host.Running){CloseProcess();return;}
             Reveal();
             Error("Exit Sidekick from its tray menu to finish. Facet will follow.");
         }finally{askingExit=false;}

@@ -36,11 +36,36 @@
         .fc-wrap .fc-price details{display:inline}
         .fc-wrap .fc-price p{margin:5px 0 1px;color:#c7d7e9}
         .fc-wrap .fc-warn{color:#f5c984;font-size:12px;padding:0 12px 10px}
+        .fc-wrap .fc-rolls{margin:0 11px 9px;border-top:1px solid var(--fc-edge)}
+        .fc-wrap .fc-rolls summary{background:none;color:#b9d1e5;font-size:12px;line-height:1.4;padding:6px 1px;gap:6px;flex-wrap:wrap}
+        .fc-wrap .fc-rolls summary::before{content:'▸  Roll details';font-weight:600;color:var(--fc-mint)}
+        .fc-wrap .fc-rolls[open] summary::before{content:'▾  Roll details'}
+        .fc-wrap .fc-rolls ul{list-style:none;padding:0;margin:6px 0 0;max-height:clamp(110px,21vh,235px);overflow-y:auto;overscroll-behavior:contain}
+        .fc-wrap .fc-rolls li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 3px;border-top:1px solid var(--fc-edge);font-size:13px;overflow-wrap:anywhere}
+        .fc-wrap .fc-rolls li>div:last-child{flex:0 0 30%;text-align:right}
+        .fc-wrap .fc-rolls .fc-core{color:var(--fc-mint)}
         .fc-wrap .fc-stats{color:#b4cbe0;font-size:12px;padding:0 12px 10px}
         .fc-wrap .fc-version{font-size:11px;color:#aabed2;order:3;white-space:nowrap;margin-left:auto}
 @@container(max-width:680px){.fc-wrap .fc-version{display:none}}
 @@container(max-width:570px){.fc-wrap .fc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.fc-wrap .fc-item{display:none}}
         @@container(max-width:320px){.fc-wrap .fc-brand svg{display:none}.fc-wrap .fc-toggle{font-size:11px}.fc-wrap summary{gap:6px;padding:7px}.fc-wrap .fc-facts>div{padding:6px}.fc-wrap .fc-facts{padding:6px}}
+        .fc-wrap .fc-ritual{margin:0 12px 7px;font-size:13px;border-top:1px solid var(--fc-edge)}
+        .fc-wrap .fc-ritual summary{padding:5px 0;gap:4px;color:#a6cde8;background:none;font-size:12px}
+        .fc-wrap .fc-ritual summary::before{content:'▸'}
+        .fc-wrap .fc-ritual[open] summary::before{content:'▾'}
+        .fc-ritual .fc-entry,.fc-ritual li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:4px 0}
+        .fc-ritual .fc-entry label{display:flex;align-items:center;gap:6px;font-size:12px}
+        .fc-ritual input,.fc-ritual button{border:1px solid #53667c;background:#0f1721;color:#f5fbff;font:inherit;padding:5px 7px;border-radius:4px}
+        .fc-ritual input{width:93px;font-variant-numeric:tabular-nums}
+        .fc-ritual input::placeholder{color:#b4c6da;opacity:1}
+        .fc-ritual button{color:#a7f2e0;cursor:pointer;background:#233940;border-color:#446c6c}
+        .fc-ritual button:disabled{opacity:.55;cursor:default}
+        .fc-ritual strong{font-weight:600;color:var(--fc-mint)}
+        .fc-ritual small{display:block;color:var(--fc-muted);font-size:12px}
+        .fc-ritual ol{margin:7px 0 0;padding:0;max-height:160px;overflow:auto;overscroll-behavior:contain}
+        .fc-ritual li{border-top:1px solid var(--fc-edge)}
+        .fc-ritual li div,.fc-ritual .fc-entry small{flex:1 1 155px;overflow-wrap:anywhere}
+        .fc-ritual li button{font-size:17px;line-height:1;background:none;color:#dae6ef}
         </style>
         <details open>
             <summary title="Collapse or expand the Facet assessment"><span class="fc-version">@Release.Partner</span>
@@ -74,9 +99,28 @@
                         </details>
                     </div>
                 }
+                @if (brief.Gear is {Rolls.Length:>0} gear)
+                {
+                    <details class="fc-rolls">
+                        <summary>@gear.Slots</summary>
+                        <small>@gear.Guide</small>
+                        <ul>
+                            @foreach(var roll in gear.Rolls)
+                            {
+                                <li>
+                                    <div>@roll.Text<small>@roll.Tier</small></div>
+                                    <div>
+                                        <span class="@(roll.Role=="Core"?"fc-core":null)">@string.Join(" · ", new[]{roll.Role,roll.Strength}.Where(x=>x.Length>0))</span>
+                                        <small>@roll.Band</small>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
                 @if (brief.Focus.Length>0)
                 {
-                    <div class="fc-focus" title="Facet's comparison choices. Use Undo Facet stats to restore your usual checks.">
+                    <div class="fc-focus" title="Suggestions only. Choose your filters and press Search when ready.">
                         <span>@(brief.Basis?.Catalyst==true?"Sidekick rolls · catalyst":"Suggested filters")</span>
                         @foreach(var f in brief.Focus){<span>@f.Label <b>@f.Threshold</b></span>}
                     </div>
@@ -94,6 +138,10 @@
                     <div class="fc-stats">@brief.Stats</div>
                 }
                 @if ((brief.Caution??brief.CatalogueNotice) is {} warning){<div class="fc-warn">@warning</div>}
+                @if (brief.Name.Length > 0)
+                {
+                    <RitualPanel @key="Reply" ItemBrief="brief" Ask="@(evidence?.Suggested==true ? evidence.Price.Value : null)" />
+                }
             }
         </details>
     </section>

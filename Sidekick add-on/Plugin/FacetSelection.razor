@@ -9,9 +9,9 @@
         <button type="button" disabled="@Trade.IsLoading" @onclick="Toggle"
             style="border:1px solid #335c55;background:#183731;color:#91efda;cursor:pointer;border-radius:6px;padding:6px 10px;font-weight:600;white-space:nowrap"
             title="@(picks.Applied?"Restore the earlier checks and ranges, including any gear totals":"Apply the suggested stats and any compatible gear minimums, then click Search. Your base and trade preferences stay in place.")">
-            @(picks.Applied?"Undo Facet stats":$"Use {picks.Count} Facet {(picks.Count==1?"stat":"stats")}")
+            @(picks.Applied?"Undo Facet stats":Spirit.Applies(Item)?"Match Spirit":$"Use {picks.Count} Facet {(picks.Count==1?"stat":"stats")}")
         </button>
-        <span style="font-size:12px;color:#b9c9d3;line-height:1.28">@(picks.Applied&&auto?(Trade.IsLoading?"Checking offers…":Trade.ResultError!=null?"Search to retry":$"{picks.Count+picks.TotalCount} selected"):(picks.Applied?"Click Search to refresh":"Optional"))</span>
+        <span style="font-size:12px;color:#b9c9d3;line-height:1.28">@(picks.Applied?"Click Search when ready":"Optional")</span>
     </div>
 }
 else if (manualRelic)
@@ -27,15 +27,13 @@ else if (manualRelic)
     [Parameter] public required Item Item {get;set;}
     [Parameter] public required List<TradeFilter> Filters {get;set;}
     [Parameter] public EventCallback Edited {get;set;}
-    [Parameter] public StatPlan? InitialPlan {get;set;}
-    private bool disposed, auto;
+    private bool disposed;
     private StatPlan? plan;
     private bool manualRelic;
     protected override async Task OnInitializedAsync(){
         var answer=await Reply;
         if(disposed)return;
-        auto=InitialPlan?.Applied==true;
-        try{plan=InitialPlan??StatPlan.Create(Item,Filters,StatPlan.ForItem(Item,answer));}
+        try{plan=StatPlan.Create(Item,Filters,StatPlan.ForItem(Item,answer));}
         catch(Exception){plan=null;}
         manualRelic=plan==null&&answer.Caution==null&&answer.Focus.Any(c=>c.StatId.StartsWith("sanctum.stat_",StringComparison.Ordinal));
         if(plan!=null)Trade.Changed+=Refresh;
@@ -45,7 +43,6 @@ else if (manualRelic)
         if(disposed||Trade.IsLoading||plan==null)return;
         plan.Toggle();
         // Undo or a manual change never sends another search.
-        auto=false;
         Trade.Clear();
         await Edited.InvokeAsync();
     }

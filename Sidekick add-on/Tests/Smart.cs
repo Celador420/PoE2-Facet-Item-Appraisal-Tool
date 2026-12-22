@@ -29,14 +29,14 @@ internal sealed class OfflineUi : Microsoft.JSInterop.IJSRuntime{
 }
 internal sealed class FilterHost : ComponentBase {
     [Parameter] public required Item Subject {get;set;}
-    [Parameter] public required string Copy {get;set;}
+    [Parameter] public Task<Brief>? Reply {get;set;}
     protected override void BuildRenderTree(RenderTreeBuilder b){
         b.OpenComponent<CascadingValue<Item>>(0);
         b.AddAttribute(1,"Value",Subject);
         b.AddAttribute(2,"IsFixed",true);
         b.AddAttribute(3,"ChildContent",(RenderFragment)(child=>{
             child.OpenComponent<FiltersComponent>(0);
-            child.AddAttribute(1,"FacetText",Copy);
+            child.AddAttribute(1,"FacetReply",Reply);
             child.CloseComponent();
         }));
         b.CloseComponent();
@@ -47,9 +47,9 @@ internal sealed class FilterRenderer(IServiceProvider services): Renderer(servic
     protected override Task UpdateDisplayAsync(in RenderBatch batch)=>Task.CompletedTask;
     protected override void HandleException(Exception error)=>throw new InvalidOperationException("Filters failed",error);
     private int id=-1;
-    public Task Attach(Item item,string text){
+    public Task Attach(Item item,Task<Brief>? reply){
         if(id==-1)id=AssignRootComponentId(InstantiateComponent(typeof(FilterHost)));
-        return RenderRootComponentAsync(id,ParameterView.FromDictionary(new Dictionary<string,object?>{{"Subject",item},{"Copy",text}}));
+        return RenderRootComponentAsync(id,ParameterView.FromDictionary(new Dictionary<string,object?>{{"Subject",item},{"Reply",reply}}));
     }
     IEnumerable<RenderTreeFrame> Nodes(int current){
         var pages=GetCurrentRenderTreeFrames(current);
@@ -66,6 +66,27 @@ internal sealed class FilterRenderer(IServiceProvider services): Renderer(servic
         return [];
     }
     public string Caption=>string.Join(" ",Find(id).Where(f=>f.FrameType==RenderTreeFrameType.Text).Select(f=>f.TextContent));
+    IEnumerable<RenderTreeFrame> Children(int owner){
+        foreach(var f in Nodes(owner).Where(x=>x.FrameType==RenderTreeFrameType.Component)){
+            yield return f;
+            foreach(var inner in Children(f.ComponentId))yield return inner;
+        }
+    }
+    public IEnumerable<TradeFilter> Fields=>StatPlan.Flatten(Children(id).Select(x=>x.Component)
+        .OfType<Sidekick.Modules.Items.Trade.Filters.Types.FilterComponent>().Select(x=>x.Filter)).Distinct();
+    public Task Retry(){
+        var editor=Children(id).Single(x=>x.Component is FiltersComponent);
+        var button=Nodes(editor.ComponentId).Single(f=>f.FrameType==RenderTreeFrameType.Attribute &&
+            f.AttributeName=="onclick" && f.AttributeEventHandlerId!=0);
+        return DispatchEventAsync(button.AttributeEventHandlerId,null,new MouseEventArgs());
+    }
+    public Task Press(string kind){
+        var host=Children(id).Single(x=>x.Component is FiltersComponent);
+        var target=Nodes(host.ComponentId).Single(x=>x.FrameType==RenderTreeFrameType.Component&&x.Component.GetType().Name==kind);
+        var button=Children(target.ComponentId).Prepend(target).SelectMany(f=>Nodes(f.ComponentId))
+            .Single(f=>f.FrameType==RenderTreeFrameType.Attribute && f.AttributeName=="onclick" && f.AttributeEventHandlerId!=0);
+        return DispatchEventAsync(button.AttributeEventHandlerId,null,new MouseEventArgs());
+    }
     public Task Click(){
         var handler=Find(id).Single(f=>f.FrameType==RenderTreeFrameType.Attribute && f.AttributeName=="onclick");
         return DispatchEventAsync(handler.AttributeEventHandlerId,null,new MouseEventArgs());
@@ -187,12 +208,17 @@ internal static partial class Check {
             var view=services.GetRequiredService<TradeService>();
             using(var renderer=new FilterRenderer(services)){
                 await renderer.Dispatcher.InvokeAsync(async ()=>{
-                    await renderer.Attach(subject,plain);
-                    Is(callbacks.SequenceEqual(new[]{"Search","GetResults"}),"Ctrl+D has one search and one first page "+string.Join(",",callbacks)+" "+renderer.Caption);
-                    Is(renderer.Caption.Contains("Undo Facet stats"),"auto-applied selection undo available");
+                    var reply=FacetSession.Inbox.Find(plain)!.Reply;
+                    await renderer.Attach(subject,reply);
+                    Is(callbacks.Count==0 && !renderer.Fields.Any(x=>x is StatFilter or PseudoFilter && x.Checked),"manual editor starts blank");
+                    Is(renderer.Caption.Contains("Use 2 Facet stats"),"suggestions are optional");
+                    await renderer.Click();
+                    Is(renderer.Caption.Contains("Undo Facet stats")&&callbacks.Count==0,"explicit opt-in only changes the editor");
+                    await renderer.Press("ButtonPrimary");
+                    Is(callbacks.SequenceEqual(new[]{"Search","GetResults"}),"Search submits once "+string.Join(",",callbacks));
                     var quote=AskEvidence.Read(subject,pair,view,DateTimeOffset.UtcNow);
                     Is(quote is {Suggested:true,Price.Value:"16 Ex"},"visible suggestion "+quote);
-                    await renderer.Attach(subject,plain);
+                    await renderer.Attach(subject,reply);
                     Is(callbacks.Count==2,"rerender cannot resubmit");
                     await renderer.Click();
                     Is(renderer.Caption.Contains("Use 2 Facet stats")&&view.ItemTradeResult==null&&callbacks.Count==2,"undo restores original and only clears");
@@ -210,6 +236,8 @@ internal static partial class Check {
                     g.Filters.Count==2&&g.Filters.All(t=>t.Value?.Min==4&&t.Id is "explicit.stat_210067635" or "explicit.stat_681332047"))&&pair.Focus.All(c=>terms.Any(f=>f.Id==c.StatId&&f.Value?.Min==c.Minimum&&f.Value?.Max==c.Maximum)),
                     "only attack damage and attack speed, no Shades");
             }
+            await ManualEditor(services,subject,pair,"linked");
+            qaTrade=Sell;
             var p=services.GetRequiredService<PropertyParser>();
             var s=services.GetRequiredService<StatParser>();
             var ps=services.GetRequiredService<PseudoParser>();
@@ -257,7 +285,7 @@ internal static partial class Check {
                 }
             }
             await FailureModes(services,advanced,pair,Sell,rows);
-            Console.WriteLine("PASS one-key offers · Ctrl+D and Ctrl+Alt+D kept the same two stats, one search each, both at 16 Ex.");
+            Console.WriteLine("PASS manual editor · Ctrl+D stayed local until Search. Manual opt-in and quick pricing agreed at 16 Ex.");
         }finally{qaTrade=null;}
     }
 }

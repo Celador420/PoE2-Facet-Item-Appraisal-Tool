@@ -88,13 +88,13 @@ internal sealed partial class Desk
             foreach(var s in market.Current(Market.Now).OrderBy(x=>x.Source))AddLine(p,$"{s.Source}  ·  {s.Rows.Count(r=>s.LiveRow(r,Market.Now))} entries  ·  {Market.Age(s.At,Market.Now)}");
             if(problems.Length>0)Messages(p,problems);
         }
-        AddLine(p,linked?"Both shortcuts ask Sidekick to check matching listings once when the item can be compared. The quick card shows a suggested price, the asking range or a reason. History keeps the local appraisal.":"Each check reads the clipboard at most once. Shortcut mode checks the foreground window title and the chosen keys. Paste only disables that check. Facet sends no keys, clicks or item text.");
+        AddLine(p,linked?"Full search waits for you to choose filters and press Search. The quick card checks eligible items for matching listings. Both show the local appraisal even without an asking price.":"Each check reads the clipboard at most once. Shortcut mode checks the foreground window title and the chosen keys. Paste only disables that check. Facet sends no keys, clicks or item text.");
         AddLine(p,linked?"X hides Facet. Click its tray diamond to reopen it. Right-click and choose Exit Facet and Sidekick to stop both apps.":"X hides Facet. Right-click the tray diamond and choose Exit Facet to quit. Saved copies stay in Local/saved.json.");
         var book=catalogue.Reference;
         Small("Built-in catalogue",Mint,M(0,10,0,6)).AddTo(p);
         AddLine(p,$"Active offline  ·  {book.Bases.Count:N0} base tables  ·  {book.Rules.Length} additional pair rules  ·  {book.Jewels.Count} special jewels",Ink);
         AddLine(p,"Checks run on each supported item. An unidentified drop still needs identifying. Prices require separate evidence.");
-        AddLine(p,"Facet 0.6.0  ·  PoE 2 "+catalogue.Build+"  ·  PoB "+catalogue.Version+"  ·  Unofficial personal tool. Not affiliated with or endorsed by Grinding Gear Games.",Dim);
+        AddLine(p,"Facet 0.8.0  ·  PoE 2 "+catalogue.Build+"  ·  PoB "+catalogue.Version+"  ·  Unofficial personal tool. Not affiliated with or endorsed by Grinding Gear Games.",Dim);
         var content=Scroll(Box(p,Bg,0,M(24,22,22,22)));
         content.Tag="Preferences";
         center.Content=content;

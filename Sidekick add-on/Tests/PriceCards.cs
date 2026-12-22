@@ -253,6 +253,66 @@ internal static partial class Check {
         int before=calls.Count;
         for(int i=0;i<20;i++)_ = Current();
         Require(calls.Count==before,"no reads trigger a query");
+        // A single Spirit with a low duration must not be priced from the other eight.
+        foreach (var animal in new[]{"Bear","Boar","Cat","Owl","Ox","Primate","Serpent","Stag","Wolf"})
+        {
+            string duration = animal=="Ox" ? "10" : "18";
+            var copy = $$"""
+                Item Class: Charms
+                Rarity: Unique
+                Rite of Passage
+                Golden Charm
+                --------
+                Lasts 1 Second
+                Consumes 80 of 80 Charges on use
+                Currently has 0 Charges
+                15% increased Rarity of Items found
+                --------
+                Requires: Level 50
+                --------
+                Item Level: 71
+                --------
+                { Implicit Modifier }
+                Used when you kill a Rare or Unique enemy
+                --------
+                { Unique Modifier — Charm }
+                Possessed by Spirit Of The {{animal}} for {{duration}}(10-20) seconds on use
+                """;
+            var charm=parser.ParseItem(copy.ReplaceLineEndings("\r\n"));
+            var initial=pair with {Name="Rite of Passage",Focus=[],Basis=new("Golden Charm","Unique",1,false,false,null,[]),Caution=null,CatalogueNotice=null};
+            var charmFilters=await statParser.GetFilters(charm);
+            StatPlan.OpenEditor(charm,charmFilters);
+            var identification=StatPlan.ForItem(charm,initial);
+            Require(identification.Focus.Length==1&&identification.Title.Contains(animal)&&!StatPlan.Flatten(charmFilters).OfType<StatFilter>().Any(x=>x.Checked),
+                $"Optional Spirit mapping {animal}: {identification.Title}, {identification.Caution} ({string.Join(";",charm.Stats.Select(x=>x.Text+" "+x.Category))})");
+            Require(SmartSearch.Prepare(charm,charmFilters,initial,out var adjusted,out var spiritPlan)&&spiritPlan!=null,
+                "Same Spirit automatic plan "+animal);
+            spiritPlan!.Toggle();
+            var model=new Query();
+            foreach(var f in charmFilters)f.PrepareTradeRequest(model,charm);
+            var term=model.Stats.SelectMany(g=>g.Filters).Single();
+            Require(term.Id==Spirit.Ids[animal]&&term.Value?.Min==null&&term.Value?.Max==null,"Compare effect before roll "+animal);
+            if(animal!="Ox")continue;
+            ResultRow SpiritSale(string spirit,int seconds,decimal amount){
+                var r=Offer(amount,"divine",type:"Golden Charm");
+                r.Item.Name="Rite of Passage"; r.Item.Rarity=Rarity.Unique;
+                r.Item.ImplicitMods=charm.Stats.Where(s=>s.Category==StatCategory.Implicit).Select(s=>Mod(s.Text)).ToList();
+                r.Item.ExplicitMods=[Mod($"Possessed by Spirit Of The {spirit} for {seconds} seconds on use")];
+                return r;
+            }
+            data=Enumerable.Range(0,7).Select(_=>SpiritSale("Cat",10,1)).ToList();
+            await service.SearchItems(charm,charmFilters);
+            Require(Current(charm,adjusted) is {Suggested:false,Kind:AskKind.None},"Other Spirits do not establish a range");
+            data=[SpiritSale("Owl",10,1),SpiritSale("Ox",18,9),..Enumerable.Range(0,7).Select(_=>SpiritSale("Ox",10,8))];
+            await service.SearchItems(charm,charmFilters);
+            var matched=Current(charm,adjusted);
+            Require(matched.Suggested&&matched.Price.Value=="8 Div","Exact Ox sellers · "+matched);
+            foreach(var seller in data)seller.Item.ExplicitMods!.Insert(0,Mod("15% increased Rarity of Items found"));
+            await service.SearchItems(charm,charmFilters);
+            Require(Current(charm,adjusted) is {Suggested:true,Price.Value:"8 Div"},"Fixed rarity line must not hide an Ox listing");
+            Require(!SmartSearch.Prepare(charm,charmFilters,initial with {CatalogueNotice="changed"},out _,out _),"No stale auto search");
+        }
+        Console.WriteLine("PASS nine Spirits · exact effects, manual opt-in, mixed sellers excluded");
         Console.WriteLine($"PASS listing evidence · {count} local checks. Current item, native results, seller agreement, cutoff, price filtering, render and clear.");
     }
 }

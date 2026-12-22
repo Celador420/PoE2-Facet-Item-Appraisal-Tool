@@ -67,7 +67,7 @@ internal sealed class SidekickHost:IDisposable
         sidekick=Process.Start(info)??throw new InvalidOperationException("Sidekick did not start.");
         listener=new BriefServer(id,sidekick.Id,
             r=>owner.Dispatcher.InvokeAsync(()=>owner.OnBrief(r),DispatcherPriority.Normal,stop.Token).Task).Listen(stop.Token);
-        _=Observe(owner);
+        _=Observe(owner,sidekick);
     }
     internal async Task<PairReply?> Control(PairCommand command,int milliseconds){
         try{
@@ -78,17 +78,21 @@ internal sealed class SidekickHost:IDisposable
         }catch(Exception e) when(e is InvalidOperationException or IOException or TimeoutException or OperationCanceledException or UnauthorizedAccessException or JsonException or InvalidDataException){return null;}
     }
     internal async Task<bool> WaitForStop(){
+        var child=sidekick;
+        if(child==null||stop.IsCancellationRequested)return true;
         try{
-            if(!Running)return true;
-            using var timeout=new CancellationTokenSource(4800);
-            await sidekick!.WaitForExitAsync(timeout.Token).ConfigureAwait(false);return true;
-        }catch(Exception e) when(e is InvalidOperationException or OperationCanceledException){return !Running;}
+            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+            timeout.CancelAfter(4800);
+            await child.WaitForExitAsync(timeout.Token).ConfigureAwait(false);return true;
+        }catch(Exception e) when(e is InvalidOperationException or OperationCanceledException){return stop.IsCancellationRequested;}
     }
-    private async Task Observe(Desk owner){
+    private async Task Observe(Desk owner,Process child){
         try{
-            await sidekick!.WaitForExitAsync(stop.Token).ConfigureAwait(false);
-            if(!stop.IsCancellationRequested&&!owner.Dispatcher.HasShutdownStarted)
-                await owner.Dispatcher.InvokeAsync(()=>owner.SidekickExited(sidekick.ExitCode));
+            await child.WaitForExitAsync(stop.Token).ConfigureAwait(false);
+            if(stop.IsCancellationRequested||owner.Dispatcher.HasShutdownStarted)return;
+            // Closing the parent can dispose the child before a queued callback runs.
+            int code=child.ExitCode;
+            await owner.Dispatcher.InvokeAsync(()=>owner.SidekickExited(code),DispatcherPriority.Normal,stop.Token);
         }catch(Exception e) when(e is OperationCanceledException or ObjectDisposedException or InvalidOperationException){}
     }
     public void Dispose(){
@@ -110,7 +114,7 @@ internal sealed partial class Desk
         }
     }
     internal void SidekickExited(int code){
-        if(!linked)return;
+        if(!linked||closed||exiting||sessionEnding)return;
         linked=false;SetMouseBinding(bindings);
         SetIdentity();
         popup?.Dismiss();

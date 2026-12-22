@@ -87,6 +87,21 @@ internal static partial class QA{
         }
         Check(Value([new("Ex",300,2,2),new("Chaos",260,1,6)]).Ex==null,"Disputed liquid rates");
         Check(Value([new("Ex",300,2,2),new("Chaos",260,.35,2.1)]).Ex==8,"Concordant prices retain main pair");
+        // The item price and settlement rate must be for the same hour.
+        Quote Converted(int age=5600,int volume=9000,int backup=7000,double ex=5.24,int rateVolume=1500,double rate=11.65){
+            PairPrice[] prices=[new("Chaos",volume,.42,4.893),new("Ex",backup,ex,ex)];
+            test.Put(new Snapshot(Settings.League,"Exchange",now-age,[
+                new Observation(item.Base,ex,backup,Pairs:prices),
+                new Observation("Chaos Orb",rate,rateVolume,Pairs:[new("Ex",rateVolume,rate,rate)])
+            ]),false);
+            return Pricing.Price(item,test,now);
+        }
+        Check(Converted() is {Confidence:"Medium",Ex:>19.57 and <19.58},"Corroborated Chaos price for four units");
+        Check(Converted(age:9001).Confidence=="Low"&&Converted(backup:95).Confidence=="Low","Old and thin comparisons");
+        Check(Converted(rateVolume:999).Confidence=="Low"&&Converted(rate:12).Confidence=="Low","Settlement rate checked");
+        Check(Converted(ex:6.25).Confidence=="Low"&&Converted(ex:8).Ex==null,"Differentiate uncertainty and major conflict");
+        Check(Value([new("Chaos",8900,.42,4.89)]).Confidence=="Low","Conversion without corroboration");
+        Check(Value([new("Ex",3900,2,2),new("Chaos",3500,.42,2.52)]).Confidence=="Low","Material gap even on direct rate");
         using var wrong=JsonDocument.Parse("""[{"CurrencyExchangeSnapshotId":1,"CurrencyOne":{},"CurrencyTwo":{},"CurrencyOneData":{},"CurrencyTwoData":{}},{"CurrencyExchangeSnapshotId":2}]""");
         try{Market.ReadPairs(wrong.RootElement);Check(false,"Mixed snapshot accepted");}catch(InvalidDataException){Check(true,"Mixed snapshots refused");}
         var market=new Market("",false);

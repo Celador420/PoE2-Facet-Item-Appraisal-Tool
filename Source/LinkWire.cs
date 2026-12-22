@@ -41,13 +41,15 @@ internal sealed record AskUpdate(long For,AskState State,string Amount="",string
 }
 internal sealed record Request(long Number,CardAction Action,long Target,string Item,AskUpdate? Update=null);
 public sealed record Reading(string Label,string Value,string Hint,bool Strong=false);
+public sealed record RollInfo(string Text,string Tier,string Role,string Band,string Strength);
+public sealed record GearInfo(string Slots,string Guide,RollInfo[] Rolls);
 public sealed record Comparison(string Label,string Threshold,string StatId,double? Minimum,double? Maximum,double? Total=null,bool Combined=false);
 // Listing analysis stays in Sidekick. A quick check returns a bounded aggregate or a status.
 public sealed record GearMinimum(string Property,int Minimum);
 public sealed record CopiedState(bool Corrupted,bool Fractured,bool Desecrated,int Ward,bool HasRunes);
 public sealed record ListingBasis(string Base,string Rarity,int Lines,bool Jewel,bool Catalyst,string? Limit,string[] NativeStats,CopiedState? State=null);
 public sealed record Brief(string Name,string Meta,string Title,string Reason,string Tone,string Stats,
-    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null)
+    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool CanCompare=>Caution==null&&Metrics.Length==4&&Basis is {Limit:null,Base.Length:>0} basis&&

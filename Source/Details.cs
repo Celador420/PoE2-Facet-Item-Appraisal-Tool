@@ -75,7 +75,9 @@ internal sealed partial class Desk
         string? scope=null;
         if(m.Explicit&&m.Clear&&link!=null&&m.Lines.Any(l=>l.TradeId!="")&&a.Item.Rarity is "Rare" or "Magic")
             scope=link.Includes(m)?"In search":link.Properties.Count>0?"No separate filter":"Left out of search";
-        string meta=Join(a.Pair?.Contains(m)==true?"Key stat":null,sub,helps?a.HighlightPair?a.Pair!.Use:a.Fit.Name:null,scope,m.Issue);
+        var group=a.Review?.Groups.FirstOrDefault(x=>x.Affix==m);
+        string meta=Join(a.Pair?.Contains(m)==true?"Key stat":null,sub,group!=null?Join(group.Role,group.Strength):
+            helps?a.HighlightPair?a.Pair!.Use:a.Fit.Name:null,scope,m.Issue);
         if(meta!="")Txt(meta,12,m.Issue!=""?Gold:a.Pair?.Contains(m)==true||helps?Mint:Dim,false,true,M(0,2)).AddTo(text);
         var card=Box(Cols((71,header),(15,Spacer(15)),(-1,text)),Card,8,M(12,9,13,10),M(0,0,0,6));
         card.ToolTip=m.Header==""?"Plain copy · ranges can be inferred from the catalogue.":m.Header;

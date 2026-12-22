@@ -158,7 +158,12 @@ internal sealed class Item
     public bool EligibleBase=>Rarity=="Normal"&&!Locked&&!Fractured&&!Unidentified&&!SpecialBase&&BaseInfo!=null;
     public bool Partial=>Uncertain||Mods.Any(m=>m.Explicit&&(!m.Clear||m.Side==""));
     public int Capacity=>MapBase?0:Rarity=="Magic"?1:Rarity!="Rare"||Kind=="Relic"?0:Jewel?2:3;
-    public int? Open(string side)=>Capacity<1||BaseInfo==null||Unidentified||Locked||Partial||SpecialBase||!Advanced&&Explicits.Any(m=>!m.Clear)||Kind is "Charm" or "Flask" or "Prospero's Coin" or "Transcendent Limb"?null:Max(0,Capacity-Explicits.Count(m=>m.Side==side));
+    // Some jewellery trades a prefix for suffixes, or simply loses a slot.
+    // Never use the ordinary three-per-side limit to advertise a craft on it.
+    internal bool CustomSlots=>BaseInfo?.Implicit.Contains("Modifier allowed",StringComparison.OrdinalIgnoreCase)==true||
+        BaseInfo?.Implicit.Contains("Modifiers allowed",StringComparison.OrdinalIgnoreCase)==true||
+        Mods.Any(m=>m.Source=="implicit"&&m.Lines.Any(l=>l.Shape.Contains("modifier allowed")||l.Shape.Contains("modifiers allowed")));
+    public int? Open(string side)=>Capacity<1||BaseInfo==null||Unidentified||Locked||Partial||SpecialBase||CustomSlots||!Advanced&&Explicits.Any(m=>!m.Clear)||Kind is "Charm" or "Flask" or "Prospero's Coin" or "Transcendent Limb"?null:Max(0,Capacity-Explicits.Count(m=>m.Side==side));
     public void Warn(string message,bool uncertain=false){
         if(!Warnings.Contains(message))Warnings.Add(message);
         Uncertain|=uncertain;

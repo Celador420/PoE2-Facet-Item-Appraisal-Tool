@@ -1,0 +1,64 @@
+@using global::FacetLink
+@using Sidekick.Modules.Items.FacetLink
+
+@{
+    var choice = Reward.Read(id, ItemBrief, Ask, cost, manual);
+    var (suggested, basis) = Reward.Estimate(ItemBrief, Ask);
+    bool saved = rows.Any(r => r.Id == id);
+    bool full = !saved && rows.Length >= 12;
+}
+<details class="fc-ritual">
+    <summary>Ritual · Compare rewards</summary>
+    <div class="fc-entry">
+        <label>Tribute
+            <input inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Cost"
+                   @bind="cost" @bind:event="oninput" @onkeydown:stopPropagation />
+        </label>
+        <label>Total Ex @(ItemBrief.Units > 1 ? $"for {ItemBrief.Units}" : "")
+            <input inputmode="decimal" maxlength="20" autocomplete="off"
+                   placeholder="@(suggested is {} amount ? Reward.Show(amount) : "Your estimate")"
+                   @bind="manual" @bind:event="oninput" @onkeydown:stopPropagation />
+        </label>
+        <div class="fc-ratio" aria-live="polite">
+            <strong>@(choice != null ? Reward.Show(choice.Rate) : "—") Ex</strong> / 100 Tribute
+        </div>
+        <button type="button" disabled="@(choice == null || full)" @onclick="Save">@(saved ? "Update" : "Compare")</button>
+    </div>
+    <small>
+        @if (full) { <span>Remove a reward to compare another.</span> }
+        else if (manual != "" && Reward.Amount(manual) == null) { <span>Use a positive Ex total, e.g. 4.89.</span> }
+        else if (cost != "" && choice == null && (manual != "" || suggested.HasValue)) { <span>Enter a whole Tribute cost above zero.</span> }
+        else if (manual != "") { <span>Your estimate for the whole reward.</span> }
+        else if (suggested.HasValue) { <span>@basis · Full reward before gold. You can override the Ex total.</span> }
+        else { <span>Enter the cost and your Ex estimate for the whole reward.</span> }
+    </small>
+    @if (rows.Length > 0)
+    {
+        <ol>
+            @foreach (var row in rows)
+            {
+                <li @key="row.Id">
+                    <div>@row.Name @(row.Units > 1 ? $"×{row.Units}" : "")
+                        <small>@Reward.Show(row.Total) Ex · @row.Cost Tribute · @row.Source</small>
+                    </div>
+                    <strong>@Reward.Show(row.Rate) Ex / 100</strong>
+                    <button type="button" aria-label="@("Remove " + row.Name)" @onclick="() => Remove(row.Id)">×</button>
+                </li>
+            }
+        </ol>
+        <div class="fc-entry"><small>Best per 100 first · Clears after 20 min</small>
+            <button type="button" @onclick="Clear">Clear</button>
+        </div>
+    }
+</details>
+@code {
+    [Parameter] public required Brief ItemBrief {get;set;}
+    [Parameter] public string? Ask {get;set;}
+    readonly Guid id = Guid.NewGuid();
+    string cost = "", manual = "";
+    Reward[] rows = [];
+    protected override void OnParametersSet() => rows = RitualList.Session.Read(Environment.TickCount64);
+    void Save() => rows = RitualList.Session.Read(Environment.TickCount64, Reward.Read(id, ItemBrief, Ask, cost, manual));
+    void Remove(Guid key) => rows = RitualList.Session.Read(Environment.TickCount64, remove:key);
+    void Clear() => rows = RitualList.Session.Read(Environment.TickCount64, clear:true);
+}

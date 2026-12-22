@@ -9,7 +9,7 @@ using Sidekick.Game.Parser.Trade.Requests.Filters;
 using TradeFilter=Sidekick.Game.Parser.Filters.Types.TradeFilter;
 namespace Sidekick.Modules.Items.FacetLink;
 
-// Apply a reversible choice to a single item, including one requested by a hotkey.
+// Apply a reversible choice to a single item, only on explicit opt-in or in the quick scope.
 // No price request or saved settings. Resolve by ID using Sidekick's own in-memory filter model.
 public sealed class StatPlan
 {
@@ -57,7 +57,14 @@ public sealed class StatPlan
         chosen=choices;
         groups=all.OfType<ExpandableFilter>().Where(g=>Flatten(g.Filters).Any(x=>choices.Any(c=>c.Filter==x))).ToArray();
     }
-    private static IEnumerable<TradeFilter> Flatten(IEnumerable<TradeFilter> roots){
+    // Drop even Sidekick's default stat-category checks (such as fractured stats)
+    // in the paired PoE 2 editor only. Keep the saved profile and non-stat preferences.
+    internal static void OpenEditor(Item item,List<TradeFilter> filters){
+        if(!FacetSession.Connected||item.Game!=GameType.Poe2)return;
+        foreach(var field in Flatten(filters))
+            if(field is StatFilter or PseudoFilter)field.Checked=false;
+    }
+    internal static IEnumerable<TradeFilter> Flatten(IEnumerable<TradeFilter> roots){
         foreach(var entry in roots){
             yield return entry;
             if(entry is ExpandableFilter group)
@@ -68,6 +75,7 @@ public sealed class StatPlan
     // reconstruct the unboosted roll. Use only a single exact native definition
     // and the values Sidekick actually put in its own stat controls.
     internal static Brief ForItem(Item item,Brief reply){
+        if(Spirit.Applies(item))return Spirit.Identify(item,reply);
         if(reply.Basis is not {Catalyst:true, Limit:null, NativeStats.Length:>=2} basis||
            reply.Focus.Length!=0||reply.Caution!=null||item.Game!=GameType.Poe2||
            item.Properties.Rarity!=Rarity.Rare||item.Properties.Unidentified||

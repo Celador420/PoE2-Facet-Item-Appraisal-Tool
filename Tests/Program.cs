@@ -54,6 +54,7 @@ internal static partial class QA{
         Console.WriteLine($"Read {reports.Count} cases, rejected {reports.Count(x=>x.Contains(" ERROR "))}.");
         ParserChecks();
         RunMore();
+        EquipmentChecks();
         Console.WriteLine($"{passes} passed, {failures} failed.");
         return failures>0?1:0;
     }

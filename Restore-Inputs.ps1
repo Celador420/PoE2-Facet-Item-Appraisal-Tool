@@ -13,13 +13,13 @@ if ((Test-Path -LiteralPath $root) -or $root.StartsWith($PSScriptRoot+'\',[Strin
     throw 'Choose a new input directory outside the checkout.'
 }
 $archivePath = (Get-Item -LiteralPath $Archive).FullName
-if ((Get-FileHash -LiteralPath $archivePath).Hash -ne '54338ed9c65889dcb4d71146f1cc9a7a862c6a10de6b059ff88581606ab0ab2c') {
-    throw 'Wrong build kit. Download Facet-0.5.0-build-inputs.zip from release v0.5.0.'
+if ((Get-FileHash -LiteralPath $archivePath).Hash -ne 'd66cc9535efff09e6b2e981a39f8ed4c848fa4b3dc193dd1be69158652e8d483') {
+    throw 'Wrong build kit. Download Facet-0.8.0-build-inputs.zip from release v0.8.0.'
 }
 $pins = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'build-inputs.json') -Raw | ConvertFrom-Json -AsHashtable
 $sdk = 'Sidekick add-on/Vendor/dotnet-sdk-10.0.405-win-x64.zip'
 $archives = [ordered]@{
-    'Packages/Sidekick-windows-x64-Portable.zip' = 'https://github.com/Sidekick-Poe/Sidekick/releases/download/v2026.12.7/Sidekick-windows-x64-Portable.zip'
+    'Packages/Sidekick-windows-x64-Portable.zip' = 'https://github.com/Sidekick-Poe/Sidekick/releases/download/v2026.12.8/Sidekick-windows-x64-Portable.zip'
     $sdk = 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip'
 }
 function Get-InputPath([string]$Name) {

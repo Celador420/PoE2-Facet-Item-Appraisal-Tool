@@ -11,6 +11,7 @@ internal static partial class Cards
     internal static Brief Paired(Result r,string? notice){
         var brief=Summarize(r);
         if(notice==null)return brief;
+        if(brief.Gear is {} gear)brief=brief with {Gear=gear with {Guide="Game data changed. Verify ranges before relying on these estimates. "+gear.Guide}};
         var i=r.Item;
         if(!i.Advanced||i.Partial||i.Rarity is not ("Rare" or "Magic")||i.Augmented||
            i.Explicits.Any(m=>m.Header==""||m.Lines.Any(l=>l.OutOfRange))||brief.Focus.Length==0)
@@ -30,9 +31,23 @@ internal static partial class Cards
         else if(link!=null&&!r.Item.Advanced&&r.Item.Explicits.Any(m=>m.Clear&&m.Inferred&&m.TierCount>1)&&metrics.Length>0)
             metrics[0]=metrics[0] with {Hint=metrics[0].Hint+" · inferred"};
         var basis=BasisFor(r);
-        var brief=new Brief(r.Item.Identity,Kind(r.Item),r.Title,r.Reason,tone,stats,metrics,filters??[],warning,link?.Properties.ToArray(),basis,link?.Totals.ToArray());
+        var brief=new Brief(r.Item.Identity,Kind(r.Item),r.Title,r.Reason,tone,stats,metrics,filters??[],warning,link?.Properties.ToArray(),basis,link?.Totals.ToArray(),
+            Gear:ReviewInfo(r),
+            ExchangeEx:r.Item.Family is "Currency" or "Augment" && !r.Price.Disputed &&
+                r.Price.Ex is >0 and <=1_000_000_000 ? (decimal)r.Price.Ex.Value : null,
+            Units:Max(1,r.Item.Stack));
         return basis is {Limit:null}&&r.Item is {Rarity:"Rare",Advanced:true,Jewel:false}
             ?GearComparison.Select(r,brief):brief;
+    }
+    static GearInfo? ReviewInfo(Result r){
+        var i=r.Item;
+        if(r.Review is {} g)
+            return new(Join(g.Condition,g.Other),EquipmentReview.Explanation(g),g.Groups.Select(x=>x.Info(i.Level)).ToArray());
+        if(!i.Unique||i.Unidentified||i.Variant!=null||i.IncompleteUnique||i.Uncertain||i.UniqueInfo==null)return null;
+        var rows=i.Mods.Where(x=>x.Source=="unique"&&x.Clear).SelectMany(x=>x.Lines)
+            .Where(l=>l.Values.Any(v=>v.Range?.Variable==true)).Select(l=>new RollInfo(l.Display,"Unique roll","",
+                RatedGroup.Band([l]),"")).ToArray();
+        return rows.Length==0?null:new(i.Corrupted?"Corrupted · locked":i.Locked?"Restricted unique":"Unique rolls","Match the same name, base and effects. A good roll alone cannot establish demand.",rows);
     }
     static ListingBasis? BasisFor(Result a){
         var i=a.Item;

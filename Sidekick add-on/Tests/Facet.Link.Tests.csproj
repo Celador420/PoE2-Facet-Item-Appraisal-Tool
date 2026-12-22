@@ -12,8 +12,12 @@
   <ItemGroup>
     <Content Include="$(Stock)/_data/poe2/*.json" Link="_data/poe2/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="$(Stock)/_data/poe2/en/*.json" Link="_data/poe2/en/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="$(Stock)/_data/poe2/ru/*.json" Link="_data/poe2/ru/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Reference Include="$(Stock)/Velopack.dll" Private="true"/>
+    <Reference Include="$(Stock)/Avalonia.Base.dll;$(Stock)/Avalonia.Controls.dll" Private="true"/>
+    <Reference Include="$(Stock)/Avalonia.Win32.dll;$(Stock)/Avalonia.Skia.dll;$(Stock)/Avalonia.HarfBuzz.dll" Private="false"/>
+    <Reference Include="$(Stock)/Sidekick.dll;$(Stock)/Sidekick.Web.dll" Private="false"/>
     <ProjectReference Include="../Build/Module/Sidekick.Modules.Items.csproj" />
     <Reference Include="$(Stock)/Sidekick.*.dll" Exclude="$(Stock)/Sidekick.Modules.Items.dll;$(Stock)/Sidekick.Web.dll" Private="true"/>
     <Reference Include="$(Stock)/Blazicons*.dll;$(Stock)/Blazor-ApexCharts.dll;$(Stock)/FuzzySharp.dll;$(Stock)/Microsoft.EntityFrameworkCore*.dll;$(Stock)/Microsoft.Data.Sqlite.dll" Private="true"/>

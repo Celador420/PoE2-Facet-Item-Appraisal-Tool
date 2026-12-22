@@ -7,7 +7,7 @@ dest=root/'Build/Module'
 plugin=root/'Plugin'
 sdk=root/'Vendor/sdk'
 stock=root/'Vendor/Stock/current'
-tag='dec0a3a53fb91aba5a35e99f4fb8b2e4755c6a77'
+tag='7b9dce288bbfcb5138f752be57651735d9d3767f'
 manifest=json.loads((root.parent/'Research/side-tree.json').read_text('utf-8-sig'))
 # Compare the compiled subset, not the revision of unrelated platform files.
 inputs=sorted(x['path']+':'+x['sha'] for x in manifest['tree'] if x['type']=='blob'
@@ -45,6 +45,7 @@ if '--baseline' not in sys.argv:
         if (FacetLink.FacetSession.Connected)
         {
             FacetLink.PairedUpdates.Register(services);
+            FacetLink.TradeFailure.Register(services);
             services.AddSidekickInputHandler<FacetLink.QuickCheckKeybindHandler>();
         }''')
     edit('Keybinds/PriceCheckItemKeybindHandler.cs','    private int isFocusingGame;',
@@ -71,92 +72,76 @@ if '--baseline' not in sys.argv:
 
                     @switch (TabList?.SelectedTab)''')
     edit('ItemOverlay.razor','@using Sidekick.Apis.Poe.Trade.Clients','@using Sidekick.Apis.Poe.Trade.Clients\n@using Sidekick.Modules.Items.FacetLink')
-    # Pass a stable string, not a mutable Task parameter. Otherwise Blazor may
-    # rebuild the native filter list on an unrelated render of the outer tabs.
-    edit('ItemOverlay.razor','<FiltersComponent/>','<FiltersComponent FacetText="@(ItemText.DecodeBase64Url())" />')
+    # Forward the local read for the optional button only. Filter state is keyed
+    # on the parsed item, so completion and rerenders cannot replace user edits.
+    edit('ItemOverlay.razor','<FiltersComponent/>','<FiltersComponent FacetReply="@(FacetSession.Inbox.Find(ItemText.DecodeBase64Url())?.Reply)" />')
     # Tie a read-only snapshot of selected stats to the result object. Keep all
     # publisher search and pagination calls intact. A clear invalidates its token.
     svc='Trade/TradeService.cs'
     edit(svc,'    public event Action? Changed;', '''    public event Action? Changed;
-    internal FacetLink.AskSearch? FacetSearch { get; private set; }''')
-    edit(svc,'        ItemTradeResult = null;', '        FacetSearch = null;\n        ItemTradeResult = null;')
-    edit(svc,'        ItemTradeResult = await itemTradeService.Search(item, filters);',
-        '''        var owner = TradeItems;
-        var submitted = FacetLink.AskSearch.Capture(item, filters);
-        ItemTradeResult = await itemTradeService.Search(item, filters);
-        if (ReferenceEquals(owner, TradeItems))
-            FacetSearch = submitted?.Bind(ItemTradeResult);''')
+    internal FacetLink.AskSearch? FacetSearch { get; private set; }
+    internal FacetLink.RejectedFilter? Rejected { get; private set; }''')
+    edit(svc,'        ItemTradeResult = null;', '        Rejected = null;\n        FacetSearch = null;\n        ItemTradeResult = null;')
     filt='Trade/Filters/FiltersComponent.razor'
     edit(filt,'@using Sidekick.Apis.Poe.Trade.Filters','@using Sidekick.Modules.Items.FacetLink\n@using Sidekick.Apis.Poe.Trade.Filters')
     edit(filt,'        <div class="flex items-center text-center px-2 pb-2 pt-1 gap-2">',
-        '''        @if (facetReady && FacetReply != null)
+        '''        @if (TradeService.Rejected is { } rejected && rejected.ItemId == Item.Id && rejected.Field.Checked)
         {
-            <FacetSelection @key="facetInstance" Reply="FacetReply" Filters="Filters" Item="Item" Edited="FacetEdited"/>
+            <button type="button" class="mx-2 mb-1 px-2 py-1" style="border:1px solid #d6aa66;border-radius:5px;color:#ffda99"
+                    title="@rejected.Label" disabled="@TradeService.IsLoading"
+                    @onclick="() => RetryWithout(rejected)">Retry without rejected filter</button>
+        }
+        @if (FacetReply != null)
+        {
+            <FacetSelection @key="(facetInstance, FacetReply)" Reply="FacetReply" Filters="Filters" Item="Item" Edited="FacetEdited"/>
         }
         <div class="flex items-center text-center px-2 pb-2 pt-1 gap-2">''')
-    edit(filt,'    private List<TradeFilter> Filters { get; set; } = [];','''    private List<TradeFilter> Filters { get; set; } = [];
-    [Parameter] public string? FacetText { get; set; }
-    private Task<global::FacetLink.Brief>? FacetReply => FacetSession.Inbox.Find(FacetText)?.Reply;
-    private bool facetReady;
-    private int facetInstance, facetRevision;
-    private void FacetEdited() => facetRevision++;''')
-    edit(filt,'        Filters.Clear();','        facetReady = false;\n        Filters.Clear();')
-    edit(filt,'        TradeService.Clear();','        TradeService.Clear();\n        facetInstance++;\n        facetReady = true;')
-    edit(filt,'$"{Item.Id}_filter_{index}"','$"{Item.Id}_filter_{index}_{facetRevision}"')
-    edit(filt,'        StateHasChanged();','        facetInstance++;\n        StateHasChanged();')
-    # Produce a fresh set of filters for each copy. Take a single-use ticket
-    # before any automatic submission. Editing/resetting never earns a ticket.
+    # Only manual Search or explicit retry submits the editor. Do not wait for a Facet
+    # appraisal or use it to initialise checkboxes. Keep manual edits on rerender.
     edit(filt,'@if (Item.Definition.SupportsTrade)','@if (Item.Definition.SupportsTrade && facetReady)')
-    edit(filt,'Edited="FacetEdited"/>','Edited="FacetEdited" InitialPlan="facetPlan"/>')
+    edit(filt,'$"{Item.Id}_filter_{index}"','$"{Item.Id}_filter_{index}_{facetRevision}"')
     edit(filt,'@code {','@implements IDisposable\n@code {')
-    edit(filt,'    private int facetInstance, facetRevision;', '''    private int facetInstance, facetRevision, facetGeneration;
-    private StatPlan? facetPlan;
+    edit(filt,'    private List<TradeFilter> Filters { get; set; } = [];','''    private List<TradeFilter> Filters { get; set; } = [];
+    [Parameter] public Task<global::FacetLink.Brief>? FacetReply { get; set; }
+    private bool facetReady, facetDisposed;
+    private int facetInstance, facetRevision, facetGeneration;
     private Guid? renderedItem;
-    private bool facetDisposed;
+    private void FacetEdited() => facetRevision++;
+    private async Task RetryWithout(RejectedFilter rejected)
+    {
+        if (facetDisposed || !facetReady || TradeService.IsLoading ||
+            !ReferenceEquals(TradeService.Rejected, rejected) || !rejected.Remove(Item, Filters)) return;
+        facetRevision++;
+        await TradeService.SearchItems(Item, Filters);
+    }
     public void Dispose(){ facetDisposed = true; facetGeneration++; }''')
     source=(dest/filt).read_text('utf-8')
-    start=source.index('        facetReady = false;')
+    start=source.index('        Filters.Clear();')
     end=source.index('        await base.OnParametersSetAsync();',start)
     edit(filt,source[start:end],'''        if (facetDisposed || renderedItem == Item.Id) return;
         renderedItem = Item.Id;
         var generation = ++facetGeneration;
         var subject = Item;
-        var job = FacetSession.Inbox.Find(FacetText);
-        bool Visible() => !facetDisposed && generation == facetGeneration && subject == Item;
         facetReady = false;
-        facetPlan = null;
         TradeService.Clear();
         var fields = await SmartSearch.Build(subject, PropertyParser, StatParser, PseudoParser, TradeFilterParser);
-        if (!Visible()) return;
-        var run = false;
-        if (job != null && FacetSession.Inbox.Current(job))
-        {
-            var brief = await job.Reply;
-            if (!Visible()) return;
-            try
-            {
-                if (FacetSession.Inbox.Current(job) && job.Claim() &&
-                    SmartSearch.Prepare(subject, fields, brief, out _, out var selection))
-                {
-                    facetPlan = selection;
-                    facetPlan?.Toggle();
-                    run = true;
-                }
-            }
-            catch (Exception)
-            {
-                if (facetPlan?.Applied == true) facetPlan.Toggle();
-                facetPlan = null;
-            }
-        }
+        if (facetDisposed || generation != facetGeneration || subject != Item) return;
+        StatPlan.OpenEditor(subject, fields);
         Filters = fields;
         facetInstance++;
         facetReady = true;
-        if (run && job != null && Visible() && FacetSession.Inbox.Current(job))
-            await TradeService.SearchItems(subject, fields, () => Visible() && FacetSession.Inbox.Current(job));
 
 ''')
-    edit(filt,'        facetInstance++;\n        StateHasChanged();','        facetPlan = null;\n        TradeService.Clear();\n        facetInstance++;\n        StateHasChanged();')
+    edit(filt,'        foreach (var filter in Filters)','''        var generation = facetGeneration;
+        var subject = Item;
+        foreach (var filter in Filters)''')
+    edit(filt,'            await filter.Initialize(Item, SettingsService);','''            await filter.Initialize(subject, SettingsService);
+            if (facetDisposed || generation != facetGeneration || subject != Item) return;''')
+    edit(filt,'        StateHasChanged();','''        StatPlan.OpenEditor(subject, Filters);
+        TradeService.Clear();
+        facetInstance++;
+        facetRevision++;
+        StateHasChanged();''')
     # Preserve the public Sidekick entry point. Tie both awaits to the current
     # result list so a late search or fetch cannot affect another item's view.
     edit(svc,'    public void Clear()\n    {','''    public void Clear() => Clear(false);
@@ -176,6 +161,7 @@ if '--baseline' not in sys.argv:
         Clear(true);
         var owner = TradeItems;
         var submitted = FacetLink.AskSearch.Capture(item, filters);
+        using var failure = new FacetLink.TradeFailure();
         try
         {
             var response = await itemTradeService.Search(item, filters);
@@ -196,7 +182,9 @@ if '--baseline' not in sys.argv:
         catch (Exception)
         {
             if (!ReferenceEquals(owner, TradeItems)) return;
-            ResultError = "Search failed. Check the connection or request limits.";
+            if (current == null)
+                Rejected = FacetLink.RejectedFilter.Match(item, filters, failure.UnknownId);
+            ResultError = failure.Describe(Rejected);
         }
         if (!ReferenceEquals(owner, TradeItems)) return;
         if (current?.Invoke() == false) { Clear(); return; }

@@ -6,7 +6,7 @@
     <AssemblyName>Sidekick.Modules.Items</AssemblyName>
     <RootNamespace>Sidekick.Modules.Items</RootNamespace>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <InformationalVersion>1.0.0+facet.local.0.6.0.sidekick.2026.12.7</InformationalVersion>
+    <InformationalVersion>1.0.0+facet.local.0.8.0.sidekick.2026.12.8</InformationalVersion>
     <NuGetAudit>false</NuGetAudit>
     <SharedLocalizationResources>UiResources</SharedLocalizationResources>
     <LocalizationCultures>fr,ko</LocalizationCultures>
@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="$(Stock)/Avalonia.Base.dll;$(Stock)/Avalonia.Controls.dll" Private="false"/>
     <Reference Include="$(Stock)/Sidekick.*.dll" Exclude="$(Stock)/Sidekick.Modules.Items.dll;$(Stock)/Sidekick.Web.dll" Private="false"/>
     <Reference Include="$(Stock)/Blazicons*.dll;$(Stock)/Blazor-ApexCharts.dll;$(Stock)/Microsoft.EntityFrameworkCore*.dll;$(Stock)/Microsoft.Data.Sqlite.dll;$(Stock)/FuzzySharp.dll" Private="false"/>
     <ProjectReference Include="../Generator/Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

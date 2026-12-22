@@ -40,15 +40,26 @@ internal static partial class Check {
         if(!ok)throw new Exception(label);
         passes++;
     }
-    static async Task<string> Html(IServiceProvider services,Brief b){
+    static async Task<string> Html(IServiceProvider services,Brief b,Sidekick.Game.Parser.Items.Item? subject=null){
         await using var renderer=new HtmlRenderer(services,services.GetRequiredService<ILoggerFactory>());
         return await renderer.Dispatcher.InvokeAsync(async ()=>{
-            var args=ParameterView.FromDictionary(new Dictionary<string,object?>{{"Reply",Task.FromResult(b)}});
+            var parameters=new Dictionary<string,object?>{{"Reply",Task.FromResult(b)}};
+            if(subject!=null){
+                var offers=services.GetRequiredService<Sidekick.Modules.Items.Trade.TradeService>();
+                offers.Clear();
+                parameters.Add("Subject",subject);
+                parameters.Add("Offers",offers);
+            }
+            var args=ParameterView.FromDictionary(parameters);
             var component=await renderer.RenderComponentAsync<FacetBrief>(args);
             return component.ToHtmlString();
         });
     }
     static async Task Main(string[] args){
+        if(args is ["--coin"]){
+            coin=true;
+            Environment.SetEnvironmentVariable(Wire.Variable,Wire.Session(Guid.NewGuid()));
+        }
         if(args.SequenceEqual(new[]{"--replay"})||args.SequenceEqual(new[]{"--probe"})){
             replay=true;probe=args[0]=="--probe";
             Environment.SetEnvironmentVariable(Wire.Variable,Wire.Session(Guid.NewGuid()));
@@ -56,6 +67,13 @@ internal static partial class Check {
         // All Sidekick dependencies are local files. No keyboard hook, network client or real clipboard.
         if(Guid.TryParseExact(Environment.GetEnvironmentVariable("FACET_QA_RUNTIME_ID"),"N",out var id)){
             string here=Path.GetFullPath(Path.Combine("Verification","Isolated-"+id.ToString("N")));
+            if(args is ["--session-check"] or ["--tray-exit"]){
+                if(!OperatingSystem.IsWindows()||Path.GetDirectoryName(typeof(FacetBrief).Assembly.Location)!=here)
+                    throw new InvalidOperationException("Run the session tests in an isolated Windows runtime.");
+                try{TestSession(args[0]=="--tray-exit");}
+                catch(Exception e){Console.Error.WriteLine(e); Environment.ExitCode=2;}
+                return;
+            }
             CheckRuntime(here);
         }else{
             var stock=Path.GetFullPath("Vendor/Stock/current");
@@ -66,7 +84,7 @@ internal static partial class Check {
         }
         await Run();
     }
-    static bool replay,probe;
+    static bool replay,probe,coin;
     static async Task Run(){
         string assembly=typeof(FacetBrief).Assembly.Location;
         Is(File.ReadAllBytes(assembly).AsSpan().SequenceEqual(File.ReadAllBytes("Build/Module/bin/Release/net10.0/Sidekick.Modules.Items.dll")),"tested assembly");
@@ -93,7 +111,7 @@ internal static partial class Check {
             "add_OnSettingsChanged" or "remove_OnSettingsChanged"=>null,
             "GetGameAsync"=>Task.FromResult(GameType.Poe2),
             "GetStringAsync"=>Task.FromResult((string?)args?[0] switch{
-                SettingKeys.LanguageParser=>"en", SettingKeys.KeyOpenPriceCheck=>shortcut,_=>null
+                SettingKeys.LanguageParser=>coin?"ru":"en", SettingKeys.KeyOpenPriceCheck=>shortcut,_=>null
             }),
             "GetDoubleAsync"=>Task.FromResult(0.1),
             "GetBoolAsync"=>Task.FromResult((string?)args?[0]==AutoSelectPreferences.DefaultFillMinSettingKey),
@@ -128,6 +146,7 @@ internal static partial class Check {
         registry.AddSingleton<Microsoft.JSInterop.IJSRuntime,OfflineUi>();
         registry.AddSidekickGameParser().AddSidekickGameProviders().AddSidekickItems();
         using var services=registry.BuildServiceProvider();
+        if(coin){await Coin(services);return;}
         if(replay){await Replay(services);return;}
         var setup=services.GetRequiredService<IOptions<SidekickConfiguration>>().Value;
         Is(setup.InputHandlers.Contains(typeof(QuickCheckKeybindHandler))&&setup.InputHandlers.Contains(typeof(PriceCheckItemKeybindHandler)),"both keybinds registered");
@@ -175,6 +194,8 @@ internal static partial class Check {
         Is(pair.Name=="Fulgent Vessel"&&pair.Focus.Length==2&&pair.Focus.Any(x=>x.Threshold=="Min 4")&&pair.Focus.Any(x=>x.Threshold=="Min 10")&&pair.Focus.All(x=>!x.Label.Contains("Shades")),"core stats only");
         Is(pair.Metrics.Length==4&&pair.Metrics[3].Value=="Unknown","no inferred sale price");
         await CheckSelection(services,text,pair);
+        await CheckRecovery(services,pair);
+        await CheckRitual(services,pair);
         await CheckPriceCards(services,text,pair);
         var samplePath="Verification/Rendered";
         Directory.CreateDirectory(samplePath);

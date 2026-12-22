@@ -1,5 +1,5 @@
 # Windows QA runs entirely inside a new short scratch directory. Test hooks
-# compile into a separate binary, never the download. Supply the archived 0.5.1 ZIP.
+# compile into a separate binary, never the download. Use a verified earlier ZIP.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Work,[Parameter(Mandatory)][string]$Scratch,
     [Parameter(Mandatory)][string]$Previous)
@@ -7,7 +7,14 @@ $ErrorActionPreference='Stop'
 $root=(Get-Item (Join-Path $PSScriptRoot '../..')).FullName
 $workdir=Get-Item -LiteralPath $Work
 $prior=Get-Item -LiteralPath $Previous
-if((Get-FileHash $prior.FullName).Hash -ne 'e9979c55ea5948abf6b91f1f49c0f3e1dd9729949d99ee8fee697a1079d490aa'){throw 'Expected the original Windows v0.5.1 ZIP'}
+$version=switch((Get-FileHash $prior.FullName).Hash){
+    '31ecc83fb9ba891c30f45f900b6777321babd82b0aebd9d1a33090f23463e0d0' {'0.5.0'}
+    'e9979c55ea5948abf6b91f1f49c0f3e1dd9729949d99ee8fee697a1079d490aa' {'0.5.1'}
+    '531fbb831a5be3c636cd4cb04967b10b53554da5fde59fdb69f4533c82ee25fd' {'0.6.0'}
+    '62a6c73cdd6057b7e54faf2c8ab2899be2365885b148229cc48334e03236acc5' {'0.6.1'}
+    'ab22ff25e2696c022ce67a87ddeb2acb55d8511d9a3e9c30c406aab2f2107ffd' {'0.7.0'}
+    default {throw 'Expected an original Windows v0.5.0, v0.5.1, v0.6.0, v0.6.1 or v0.7.0 ZIP'}
+}
 $base=[IO.Path]::GetFullPath($Scratch)
 if((Test-Path -LiteralPath $base) -or $base.Length -gt 70 -or $base.StartsWith('\\')){throw 'Use a short, fresh local output path'}
 for($dir=[IO.DirectoryInfo]::new($base);$dir;$dir=$dir.Parent){
@@ -108,7 +115,7 @@ Invoke-SetupTrial 'Upgrade'
 Confirm-SetupTree $old $manifest.entries
 Confirm-PrivateFixtures $old $private
 if((Get-FileHash -LiteralPath $link).Hash -ne $shortcutHash){throw 'Unrelated shortcut replaced'}
-Write-Host 'Upgrade from 0.5.1 verified both components. Private files and other shortcut unchanged.'
+Write-Host "Upgrade from $version verified both components. Private files and other shortcut unchanged."
 $qaRemove=Join-Path $target 'Uninstall Facet.exe'
 # Compile a test-only uninstaller from the same manifest. Keep the existing
 # data fixtures and one locally changed program file to check retention.

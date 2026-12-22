@@ -41,6 +41,7 @@ internal static partial class Check {
         var api=new ItemTradeService(NullLogger<ItemTradeService>.Instance,services.GetRequiredService<ICurrentGameLanguage>(),capture,leagues);
         var input=JsonSerializer.Deserialize<Dictionary<string,RingCase>>(File.ReadAllText("Verification/Replay.json"))!;
         var output=new List<object>();
+        var previews=new Dictionary<string,string>();
         var opts=new JsonSerializerOptions{DefaultIgnoreCondition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull};
         foreach(var (id,fixture) in input){
             Item subject;
@@ -62,7 +63,7 @@ internal static partial class Check {
             string? request=null;
             object? offers=null;
             var properties=subject.Properties;
-            var quick=prepared&&(plan is not {Count:1}||properties.TotalDpsWithQuality>0||properties.Armour>0||properties.EvasionRating>0||properties.EnergyShield>0);
+            var quick=prepared&&(plan is not {Count:1}||Spirit.Applies(subject)||properties.TotalDpsWithQuality>0||properties.Armour>0||properties.EvasionRating>0||properties.EnergyShield>0);
             if(prepared){
                 plan?.Toggle();
                 request=await Request();
@@ -79,12 +80,15 @@ internal static partial class Check {
                 output.Add(new{id,brief.CanCompare,prepared,quick,subject.Type,used.Focus,request,unresolved});
                 continue;
             }
-            output.Add(new{id,brief.Name,brief.Title,brief.Reason,brief.Metrics,brief.CanCompare,prepared,quick,used.Focus,used.Totals,subject.Type,
+            var editor=await ManualEditor(services,subject,brief,id);
+            previews.Add(id,await Html(services,brief,subject));
+            output.Add(new{id,brief.Name,brief.Title,brief.Reason,brief.Metrics,brief.CanCompare,prepared,quick,used.Focus,used.Totals,subject.Type,editor,
                 properties.Corrupted,properties.Fractured,properties.Desecrated,properties.RunicWard,
                 Native=subject.Stats.Select(x=>new{x.Text,category=x.Category.ToString(),ids=x.Definitions.SelectMany(d=>d.TradeIds??[]).Distinct(),x.Values}),
                 Pseudo=subject.PseudoStats,request,offers});
         }
         File.WriteAllText("Verification/Replay-result.json",JsonSerializer.Serialize(output,opts));
+        if(!probe)File.WriteAllText("Verification/Replay-cards.json",JsonSerializer.Serialize(previews,opts));
         Console.WriteLine($"Checked {output.Count} items in the native Sidekick parser.");
     }
     // Controlled fixtures test the estimator, not market value. Preserve the

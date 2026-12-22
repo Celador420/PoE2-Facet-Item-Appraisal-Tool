@@ -1,9 +1,9 @@
 {
-  "source": "https://api.github.com/repos/Sidekick-Poe/Sidekick/commits/dec0a3a53fb91aba5a35e99f4fb8b2e4755c6a77",
-  "sha": "dec0a3a53fb91aba5a35e99f4fb8b2e4755c6a77",
+  "source": "https://api.github.com/repos/Sidekick-Poe/Sidekick/commits/7b9dce288bbfcb5138f752be57651735d9d3767f",
+  "sha": "7b9dce288bbfcb5138f752be57651735d9d3767f",
   "verification": true,
   "reason": "valid",
-  "tree": "f883a89a937a21b4b5453ee67ef7ac7bf0f1ddb4",
-  "module": "e8a76f35f1d666a51f8f29c0266d2b1534bf17d33bc78913c8c3136c109e8b38",
-  "inputs": "2342b4a65f4124e4b7c57d37f9125a5835401e533a7de632433a6986d2002fc1"
+  "tree": "c650567d74469f99eb5772753770d20beb06bd2b",
+  "module": "83080a1d2fa17db16a9cec2d7c1a3e6144a25d1863bc39fd6d1e6fef626c10d1",
+  "inputs": "68f5eaed62e707affb1f2bddaf838eec4def768fefb83041cc70685045c1fc72"
 }

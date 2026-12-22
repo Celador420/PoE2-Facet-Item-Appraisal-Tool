@@ -14,6 +14,26 @@ internal sealed class Quote
 }
 internal static class Pricing
 {
+    // A cross-rate is only as good as both legs. Recheck the settlement leg
+    // in the same snapshot, including on an older cache loaded from disk.
+    private static bool Supported(PairPrice pair, Snapshot hour){
+        if(pair.Currency=="Ex")return pair.Native==pair.Ex;
+        string key=pair.Currency=="Chaos"?"Chaos Orb":"Divine Orb";
+        var rates=hour.Rows.Where(r=>r.Key==key).Take(2).ToArray();
+        if(rates.Length!=1||rates[0].Pairs==null)return false;
+        var direct=rates[0].Pairs!.Where(p=>p.Currency=="Ex").ToArray();
+        return direct.Length==1&&direct[0].Count>=1000&&direct[0].Ex==direct[0].Native&&
+            Abs(pair.Native*direct[0].Ex-pair.Ex)<=pair.Ex*1e-6;
+    }
+    private static bool Corroborated(Snapshot hour,List<PairPrice> usable,int stack){
+        var main=usable[0];
+        var deep=usable.Where(p=>p.Count>=Max(100L,10L*stack)).ToArray();
+        if(deep.Length==0||!Supported(main,hour))return false;
+        // A single liquid direct Ex market still qualifies. For a conversion
+        // require another well-traded currency, not two copies of one pair.
+        if(deep.Max(p=>p.Ex)>1.20*deep.Min(p=>p.Ex))return false;
+        return main.Currency=="Ex"||deep.Skip(1).Any(p=>p.Currency!=main.Currency&&Supported(p,hour));
+    }
     public static Quote Price(Item i,Market m,long now){
         var q=new Quote();
         if(i.Unidentified){
@@ -57,8 +77,10 @@ internal static class Pricing
             q.Ex=main.Ex*i.Stack;q.Alert=q.Ex>=10;
             q.Unit=Quote.Amount(main.Native)+" "+main.Currency;
             q.Value="≈"+Quote.Amount(q.Ex.Value)+" Ex";q.Basis=i.Stack>1?$"Stack of {i.Stack}":"One unit";
-            q.Confidence=!q.Disputed&&main.Currency=="Ex"&&main.Count>=100&&main.Count>=10L*i.Stack&&now-s.At<=9000?"Medium":"Low";
-            string qualifier=q.Disputed?" Smaller markets disagree.":main.Currency!="Ex"?" Same-hour conversion.":"";
+            q.Confidence=!q.Disputed&&now-s.At<=9000&&Corroborated(s,usable,i.Stack)?"Medium":"Low";
+            string qualifier=q.Disputed?" Smaller markets disagree.":main.Currency!="Ex"
+                ?q.Confidence=="Medium"?" Same-hour conversion. Markets agree within 20%.":" Same-hour conversion."
+                :"";
             q.Evidence=$"{main.Count:N0} units traded at {Quote.Full(main.Native)} {main.Currency} each. About {Quote.Full(q.Ex.Value)} Ex for {i.Stack} before gold."+qualifier;
             return q;
         }
