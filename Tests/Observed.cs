@@ -12,7 +12,11 @@ internal static partial class QA{
         int known=0,variable=0,missing=0,lines=0,ok=0,unexpected=0,missingShape=0,complete=0,empty=0;
         var report=new List<string>();
         foreach(var pair in rows.RootElement.EnumerateObject()){
-            if(C.Uniques.TryGetValue(pair.Name,out var info)&&info.Variable){variable++;continue;}
+            // The pre-1.0.1 snapshot still tests the four original Mammoth rolls.
+            // In production its new variants must never get a name-only price.
+            bool oldMitts=pair.Name=="Caged Mammoth|Titan Mitts";
+            if(C.Uniques.TryGetValue(pair.Name,out var info)&&info.Variable&&!oldMitts){variable++;continue;}
+            if(oldMitts)Check(info?.Variable==true,"Current Mammoth variants need a manual check");
             if(info==null||info.Lines.Length==0){missing++;report.Add("Name/base absent   "+pair.Name);continue;}
             var game=info.Lines.Select(x=>new Pattern(x)).ToArray();
             int here=0,matched=0;known++;

@@ -30,6 +30,36 @@ def edit(file,old,new):
     assert s.count(old)==1,(file,old)
     p.write_text(s.replace(old,new),encoding='utf-8')
 if '--baseline' not in sys.argv:
+    # Reuse the native lookups for this item. No second call for Facet.
+    edit('PoeNinja/PoeNinjaResults.razor','            Currencies = await NinjaExchangeProvider.GetInfo(Item);','''            var captured = Item;
+            try { Currencies = await NinjaExchangeProvider.GetInfo(captured); }
+            finally { FacetLink.ExchangeFeed.For(captured).AcceptNinja(captured, Currencies); }''')
+    edit('Poe2Scout/Poe2ScoutResult.razor','        Results = await ScoutHistoryProvider.GetHistories(Item);','''        var captured = Item;
+        var feed = FacetLink.ExchangeFeed.For(captured);
+        var reading = feed.BeginScout();
+        List<ScoutHistory>? found = null;
+        try { found = await ScoutHistoryProvider.GetHistories(captured); }
+        finally { feed.AcceptScout(reading, captured, found); }
+        if (!ReferenceEquals(Item,captured)) return;
+        Results = found;''')
+    # History is returned in ascending order. Select one observation per
+    # market for the value AND quantity. Use the same instant for the label.
+    panel='Poe2Scout/Poe2ScoutCurrencyPanel.razor'
+    for unit in ('Exalted','Chaos','Divine'):
+        edit(panel,'@if ('+unit+'Value != null)','@if ('+unit+'Value is > 0)')
+        for field in ('Price','Quantity'):
+            edit(panel,f'History.{unit}?.FirstOrDefault()?.{field}',f'FacetLink.ExchangeFeed.Latest(History.{unit})?.{field}')
+    edit(panel,'''        LastLog = Logs?.LastOrDefault();
+
+        Logs = History.Divine;
+        Logs ??= History.Chaos;
+        Logs ??= History.Exalted;''','''        Logs = new[] {History.Exalted, History.Chaos, History.Divine}.FirstOrDefault(x=>x is {Count:>0});
+        LastLog = FacetLink.ExchangeFeed.Latest(Logs);''')
+    for unit in ('Exalted','Chaos','Divine'):
+        edit('Poe2Scout/Poe2ScoutWebsite.razor',f'History?.{unit}?.LastOrDefault()',f'FacetLink.ExchangeFeed.Latest(History?.{unit})')
+    edit('PoeNinja/PoeNinjaCurrencyPanel.razor','var trade in Currency.Trades)','var trade in Currency.Trades.Where(x=>x.Value>0))')
+    for tag in ('Heading2','Heading3'):
+        edit('Components/PriceDisplay.razor','<'+tag+'>@Value.ToString("0.##")','<'+tag+'>@(Value is >0 and <0.005m ? "<0.01" : Value.ToString("0.##"))')
     extra=dest/'FacetLink'
     extra.mkdir(exist_ok=True)
     for p in plugin.iterdir():

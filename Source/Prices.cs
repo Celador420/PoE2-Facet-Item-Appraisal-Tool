@@ -5,6 +5,8 @@ internal sealed class Quote
     internal double? Ex;
     internal string? Unit;
     internal bool Thin,Disputed;
+    internal long Hour;
+    internal PairPrice[] Rates=[];
     internal bool Reference,Alert;
     internal List<string> Lines=new();
     internal static string Amount(double ex)=>ex switch{
@@ -56,6 +58,8 @@ internal static class Pricing
             var (r,s)=entries[0];
             string hour=DateTimeOffset.FromUnixTimeSeconds(s.At).ToLocalTime().ToString("dd MMM HH:mm",Inv);
             var pairs=r.Pairs??[new PairPrice("Ex",r.Count,r.Ex,r.Ex)];
+            q.Hour=s.At;
+            q.Rates=pairs.OrderByDescending(p=>p.Count).Take(3).ToArray();
             q.Lines.Add($"PoE2Scout · hour starting {hour} local time. Each row is a separate market.");
             foreach(var p in pairs){
                 string equiv=p.Currency=="Ex"?"":$"  ·  ≈{Quote.Full(p.Ex)} Ex at {Quote.Full(p.Ex/p.Native)} Ex/{p.Currency}";
@@ -71,14 +75,21 @@ internal static class Pricing
             var main=usable[0];
             var other=usable.Skip(1).Where(p=>Max(p.Ex,main.Ex)/Min(p.Ex,main.Ex)>1.45).ToArray();
             q.Disputed=other.Length>0;
-            if(other.Any(p=>4L*p.Count>=main.Count)){
-                q.Evidence="Well-traded markets disagree on this item. Check the actual currency and order size in game.";return q;
+            if(q.Disputed){
+                // Keep a small dissenting market visible too. A single
+                // recommendation could otherwise leak into Ritual or a stack.
+                var next=other[0];
+                q.Rates=[main,next,..q.Rates.Where(x=>x!=main&&x!=next)];
+                q.Evidence=$"Different markets in the same hour ({hour} local). Check live orders before selling.";
+                q.Basis="Rates disagree";
+                q.Value="Compare";
+                return q;
             }
             q.Ex=main.Ex*i.Stack;q.Alert=q.Ex>=10;
             q.Unit=Quote.Amount(main.Native)+" "+main.Currency;
             q.Value="≈"+Quote.Amount(q.Ex.Value)+" Ex";q.Basis=i.Stack>1?$"Stack of {i.Stack}":"One unit";
-            q.Confidence=!q.Disputed&&now-s.At<=9000&&Corroborated(s,usable,i.Stack)?"Medium":"Low";
-            string qualifier=q.Disputed?" Smaller markets disagree.":main.Currency!="Ex"
+            q.Confidence=now-s.At<=9000&&Corroborated(s,usable,i.Stack)?"Medium":"Low";
+            string qualifier=main.Currency!="Ex"
                 ?q.Confidence=="Medium"?" Same-hour conversion. Markets agree within 20%.":" Same-hour conversion."
                 :"";
             q.Evidence=$"{main.Count:N0} units traded at {Quote.Full(main.Native)} {main.Currency} each. About {Quote.Full(q.Ex.Value)} Ex for {i.Stack} before gold."+qualifier;

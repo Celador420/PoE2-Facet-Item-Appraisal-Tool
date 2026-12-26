@@ -3,15 +3,15 @@ from prepare import *
 from vendor import verify_archives,stock_archive,sdk_archive
 import zipfile,json,os
 rootname='Sidekick + Facet'
-filename='Sidekick-Facet-0.8.0-SK2026.12.8-Windows-x64.zip'
+filename='Sidekick-Facet-0.9.0-SK2026.12.8-Windows-x64.zip'
 ed='Files/Sidekick add-on/Edition/'
 def sha(b):return hashlib.sha256(b).hexdigest().upper()
 def make(w):
     require(w.parent==app/'Verification' and re.fullmatch('Share-[0-9a-f]{12}',w.name),'Unrecognized checkout')
     verify_archives()
     log=w/'Verification'
-    require('634 passed, 0 failed' in (log/'Basics.log').read_text('utf-8-sig') and '95 passed, 0 failed' in (log/'Visual.log').read_text('utf-8-sig'),'Test the release first')
-    require('2762 passed, 0 failed' in (log/'Catalogues.log').read_text('utf-8-sig') and '277 passed, 0 failed' in (log/'BookUI.log').read_text('utf-8-sig'),'Verify built-in reference in the portable runtime')
+    require('1008 passed, 0 failed' in (log/'Basics.log').read_text('utf-8-sig') and '95 passed, 0 failed' in (log/'Visual.log').read_text('utf-8-sig'),'Test the release first')
+    require('2764 passed, 0 failed' in (log/'Catalogues.log').read_text('utf-8-sig') and '277 passed, 0 failed' in (log/'BookUI.log').read_text('utf-8-sig'),'Verify built-in reference in the portable runtime')
     ref_manifest=digest(w/'Catalogues/Data/manifest.json')
     deployed=json.loads((app/'Verification/Paired examples.json').read_text('utf-8-sig'))
     require(ref_manifest==deployed['referenceDigest'].lower() and len(deployed['checkedVariants'])==27,'Reference data changed')
@@ -30,7 +30,7 @@ def make(w):
     original={s[66:]:s[:64] for s in template.read_text('ascii').splitlines()}
     require(len(original)==956,'Incomplete original manifest')
     card=plain(app/'Catalogues/Catalogue preview.html')
-    require(digest(card)=='497527a29152b84c0ef7c6e092efeecb0d48f32412b88866069dd828d3904c43','Review updated offline catalogue')
+    require(digest(card)=='ec37b1f2b8650b3df5c3f3eb08a2ff39e0751ee790e1b2f4a9f280d4c3136bc0','Review updated offline catalogue')
     checked=json.loads((app/'Catalogues/Verification/Engine.json').read_text())
     require(checked['previewSHA256']==digest(card) and checked['examples']==27,'Catalogue verification is outdated')
     entries={}; canonical=set();maxpath=0; raw=0
@@ -61,7 +61,7 @@ def make(w):
             data=(pub/s).read_bytes()
             if s.startswith('Data/'):require(data==(app/'App 0.4'/s).read_bytes(),'Mismatched installed data '+s)
             if s=='Data/Notices.txt':
-                header='Sidekick + Facet 0.8.0 for Windows x64\nSidekick 2026.12.8 with a modified item module. Game data 1.0.0.5.2.\nThe included .NET runtime has separate notices in Files/Runtime.\n\n'
+                header='Sidekick + Facet 0.9.0 for Windows x64\nSidekick 2026.12.8 with a modified item module. Game data 1.0.1.2.2.\nThe included .NET runtime has separate notices in Files/Runtime.\n\n'
                 data=(header+data.decode('utf-8-sig')).encode('utf-8')
             if s=='Data/Guide.html':
                 html=data.decode('utf-8-sig')

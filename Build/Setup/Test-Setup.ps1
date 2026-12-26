@@ -13,7 +13,8 @@ $version=switch((Get-FileHash $prior.FullName).Hash){
     '531fbb831a5be3c636cd4cb04967b10b53554da5fde59fdb69f4533c82ee25fd' {'0.6.0'}
     '62a6c73cdd6057b7e54faf2c8ab2899be2365885b148229cc48334e03236acc5' {'0.6.1'}
     'ab22ff25e2696c022ce67a87ddeb2acb55d8511d9a3e9c30c406aab2f2107ffd' {'0.7.0'}
-    default {throw 'Expected an original Windows v0.5.0, v0.5.1, v0.6.0, v0.6.1 or v0.7.0 ZIP'}
+    'f75648d71681ef6cd9ee4eadbbdb44c10a6341cea273d8a24fc2c89ac0faf59e' {'0.8.0'}
+    default {throw 'Expected an original Windows v0.5.0, v0.5.1, v0.6.0, v0.6.1, v0.7.0 or v0.8.0 ZIP'}
 }
 $base=[IO.Path]::GetFullPath($Scratch)
 if((Test-Path -LiteralPath $base) -or $base.Length -gt 70 -or $base.StartsWith('\\')){throw 'Use a short, fresh local output path'}
@@ -111,7 +112,28 @@ if(@(Get-ChildItem -LiteralPath $old -File -Recurse -Force).Count -ne $earlier.C
 Write-Host "Mid-update failure restored all $($earlier.Count) original files"
 [IO.File]::Move("$old/simulate-error","$base/simulation-complete")
 $shortcutHash=(Get-FileHash -LiteralPath $link).Hash
-Invoke-SetupTrial 'Upgrade'
+if($version -eq '0.8.0'){
+    # Reproduce a process interruption after one atomic replacement and
+    # before the inventory was replaced, then exercise the in-app handoff.
+    $relative='Files/Facet/Data/catalogue.json'
+    $step=Join-Path $base 'partial.json'
+    Copy-Item -LiteralPath (Join-Path $target $relative) -Destination $step
+    [IO.File]::Replace($step,(Join-Path $old $relative),"$base/earlier-catalogue.json")
+    $handoff=Join-Path $old 'Files/Local/Updates'
+    [void][IO.Directory]::CreateDirectory($handoff)
+    $auto=Join-Path $handoff 'TestSetup.exe'
+    Copy-Item -LiteralPath $installer -Destination $auto
+    $digest=(Get-FileHash -LiteralPath $auto).Hash
+    if($digest -ne (Get-FileHash -LiteralPath $installer).Hash){throw 'Wrong test updater'}
+    $ticket=[guid]::NewGuid().ToString('N')
+    $marker=Join-Path $handoff "apply-$ticket.txt"
+    [IO.File]::WriteAllText($marker,$digest)
+    $proc=Start-Process -FilePath $auto -ArgumentList '--qa-pair',$ticket -Wait -PassThru -WindowStyle Hidden
+    if($proc.ExitCode -or (Test-Path -LiteralPath $marker)){throw "Paired restart failed. $(Get-Content "$handoff/failure.txt" -Raw -ErrorAction SilentlyContinue)"}
+    Write-Host 'Resumed a partially applied upgrade through a verified single-use request. Progress and verification completed.'
+}else{
+    Invoke-SetupTrial 'Upgrade'
+}
 Confirm-SetupTree $old $manifest.entries
 Confirm-PrivateFixtures $old $private
 if((Get-FileHash -LiteralPath $link).Hash -ne $shortcutHash){throw 'Unrelated shortcut replaced'}

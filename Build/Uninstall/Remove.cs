@@ -9,12 +9,12 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Runtime.InteropServices;
-[assembly:AssemblyTitle("Uninstall Facet 0.8.0")]
+[assembly:AssemblyTitle("Uninstall Facet 0.9.0")]
 [assembly:AssemblyDescription("Remove this copy of Facet and its paired Sidekick")]
-[assembly:AssemblyVersion("0.8.0.0")]
+[assembly:AssemblyVersion("0.9.0.0")]
 
 internal static class Remove {
-    const string Caption="Uninstall Facet 0.8.0";
+    const string Caption="Uninstall Facet 0.9.0";
     static readonly string Self=Assembly.GetExecutingAssembly().Location;
     static readonly string Root=Path.GetFullPath(Path.GetDirectoryName(Self));
     static readonly string Launcher="Uninstall Facet.exe";
@@ -103,7 +103,7 @@ internal static class Remove {
         if(!Portable&&Same(parent.Name,"PoE2 Tools"))parent=parent.Parent;
         var store=Resolve(parent.FullName,"Cleanup");
         CheckTree(store);
-        var target=Resolve(store,DateTime.Now.ToString("yyyy-MM-dd HHmmss")+" Facet 0.8.0 removed "+Guid.NewGuid().ToString("N").Substring(0,6));
+        var target=Resolve(store,DateTime.Now.ToString("yyyy-MM-dd HHmmss")+" Facet 0.9.0 removed "+Guid.NewGuid().ToString("N").Substring(0,6));
         if(Directory.Exists(target)||File.Exists(target))throw new IOException("Recovery location already exists.");
         return target;
     }

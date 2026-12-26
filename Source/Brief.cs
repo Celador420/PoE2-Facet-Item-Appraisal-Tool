@@ -10,7 +10,7 @@ internal static partial class Cards
     // caution remains a hard stop, including when both conditions are present.
     internal static Brief Paired(Result r,string? notice){
         var brief=Summarize(r);
-        if(notice==null)return brief;
+        if(notice==null||r.Item.Family is "Currency" or "Augment" or "Support")return brief;
         if(brief.Gear is {} gear)brief=brief with {Gear=gear with {Guide="Game data changed. Verify ranges before relying on these estimates. "+gear.Guide}};
         var i=r.Item;
         if(!i.Advanced||i.Partial||i.Rarity is not ("Rare" or "Magic")||i.Augmented||
@@ -35,14 +35,17 @@ internal static partial class Cards
             Gear:ReviewInfo(r),
             ExchangeEx:r.Item.Family is "Currency" or "Augment" && !r.Price.Disputed &&
                 r.Price.Ex is >0 and <=1_000_000_000 ? (decimal)r.Price.Ex.Value : null,
-            Units:Max(1,r.Item.Stack));
+            Units:Max(1,r.Item.Stack),
+            Market:r.Item.Family is "Currency" or "Augment"?new ExchangeInfo(Settings.League,r.Price.Hour,
+                r.Price.Rates.Select(p=>new ExchangeRate(p.Currency,p.Count,p.Native,p.Ex)).ToArray(),
+                r.Price.Disputed,r.Item.Rarity=="Gem"):null);
         return basis is {Limit:null}&&r.Item is {Rarity:"Rare",Advanced:true,Jewel:false}
             ?GearComparison.Select(r,brief):brief;
     }
     static GearInfo? ReviewInfo(Result r){
         var i=r.Item;
         if(r.Review is {} g)
-            return new(Join(g.Condition,g.Other),EquipmentReview.Explanation(g),g.Groups.Select(x=>x.Info(i.Level)).ToArray());
+            return new(Join(g.Condition,g.Other),EquipmentReview.Explanation(g),g.Groups.Select(x=>x.Info(i.Level)).ToArray(),EquipmentReview.Advice(r));
         if(!i.Unique||i.Unidentified||i.Variant!=null||i.IncompleteUnique||i.Uncertain||i.UniqueInfo==null)return null;
         var rows=i.Mods.Where(x=>x.Source=="unique"&&x.Clear).SelectMany(x=>x.Lines)
             .Where(l=>l.Values.Any(v=>v.Range?.Variable==true)).Select(l=>new RollInfo(l.Display,"Unique roll","",
@@ -97,6 +100,8 @@ internal static partial class Cards
             };
             Txt(info,12.5,Gold,false,true,M(2,9,0,0)).AddTo(main);
         }
+        if(warning==null&&quote?.State!=AskState.Suggested&&EquipmentReview.Advice(a) is {} fit)
+            extra="Watch for underselling · "+fit.Combination+". If matches are scarce, start higher and lower gradually.";
         if(warning!=null)extra=warning;
         if(!string.IsNullOrEmpty(extra))Txt(extra,12.5,warning==null?Muted:Gold,false,true,M(2,10,0,0)).AddTo(main);
         var b=Box(main,Bg,0,M(13,1,13,13),null,Stroke);

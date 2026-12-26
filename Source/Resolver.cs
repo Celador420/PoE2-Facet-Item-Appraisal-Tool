@@ -7,6 +7,10 @@ internal sealed class Resolver(Catalogue c)
         int[] order=new int[a.Lines.Count];bool[] used=new bool[order.Length];
         for(int i=0;i<order.Length;i++){
             int index=Array.FindIndex(m.Patterns,x=>x.Fits(a.Lines[i],wholeSteps:ReferenceBook.IntegerSteps.Contains(m.Id)));
+            // Old jewellery keeps its original bounds. Only accept those exact printed
+            // bounds. A plain copy with no range cannot establish a legacy roll.
+            if(index<0&&a.Lines[i].Values.Any(v=>v.Range!=null))
+                index=Array.FindIndex(m.LegacyPatterns,x=>x.Fits(a.Lines[i]));
             if(index<0||used[index])return null;
             used[index]=true;order[i]=index;
         }
@@ -144,7 +148,12 @@ internal sealed class Resolver(Catalogue c)
             a.Special=conditional||a.Source is "crafted" or "desecrated" or "fractured";
             for(int j=0;j<a.Lines.Count;j++){
                 var l=a.Lines[j];int index=order![j];
-                FillRange(l,d.Patterns[index]);
+                if(index<d.LegacyPatterns.Length&&l.Values.Any(v=>v.Range!=null)&&
+                   !d.Patterns[index].Fits(l)&&d.LegacyPatterns[index].Fits(l)){
+                    a.Legacy=true;
+                    it.Warn("Legacy modifier. Roll quality uses the printed range. Current crafting limits can differ.");
+                }
+                FillRange(l,a.Legacy&&index<d.LegacyPatterns.Length?d.LegacyPatterns[index]:d.Patterns[index]);
                 if(d.Kind=="Relic")ReferenceBook.ResolveRelic(l,d);
                 else AssignId(a,l,d.Hashes[index]);
                 if(l.Direction==0&&l.Values.Any(v=>v.Range!=null)&&d.Kind is "Item" or "Jewel"&&

@@ -108,6 +108,7 @@ internal sealed class Affix
     public int? Tier,TierCount,BestAllowed;
     public bool Special,Conflict,Inferred,Unknown;
     public string Issue="";
+    public bool Legacy;
     public string Id=>Def?.Group??string.Join("|",Lines.Select(x=>x.Shape));
     public bool Explicit=>Source is "explicit" or "fractured" or "crafted" or "desecrated" or "genesis";
     public bool IsVariable=>Lines.Any(l=>l.Values.Any(v=>v.Range?.Variable==true));

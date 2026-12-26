@@ -18,6 +18,7 @@ internal static partial class QA{
     [STAThread] public static int Main(string[] args){
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;Console.OutputEncoding=Encoding.UTF8;
         var sw=Stopwatch.StartNew();
+        if(args.Length==2&&args[0]=="--check-pair")return AuditRelease(args[1]);
         C=Catalogue.Load();
         if(args.SequenceEqual(new[]{"--replay"})||args.SequenceEqual(new[]{"--probe"})){
             var market=new Market("",false);
@@ -55,6 +56,8 @@ internal static partial class QA{
         ParserChecks();
         RunMore();
         EquipmentChecks();
+        PatchAndScarcity();
+        TestUpdatePolicy();
         Console.WriteLine($"{passes} passed, {failures} failed.");
         return failures>0?1:0;
     }

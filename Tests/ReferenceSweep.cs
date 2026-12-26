@@ -112,7 +112,7 @@ internal static partial class QA{
         Console.WriteLine($"Reference sweep · {levels} levels, {raw} raw endpoints, {resolved}/{endpoints} advanced, {partial} unresolved, {under} blocked at lower levels, {plain} plain relics, {pairs} legal pairs ({alerts} review flags).");
         Console.WriteLine("Relic families with no unambiguous trade stat · "+string.Join(" / ",missing));
         Check(missing.Count==0,"Every legal relic family has a specific signed trade stat");
-        Check(levels==13260&&raw==23266&&under==9695&&endpoints==21796&&plain==618&&pairs==237,"Full crossover with the reference set");
+        Check(levels==13284&&raw==23270&&under==9697&&endpoints==21800&&plain==618&&pairs==237,"Full crossover with the reference set");
         Check(discrepancies.Count==0,$"Integrated reference mismatches · {discrepancies.Count}");
     }
     static void IntegratedJewels(Analyst a,ReferenceBook b){
@@ -149,6 +149,9 @@ internal static partial class QA{
             n++;
         }
         Console.WriteLine($"Jewels · {edges} boundaries and {n} option and keystone cases.");
-        Check(n==1273&&edges==234,"Variant coverage complete");
+        // The passive moved from 27417 to 9609. Do not submit the former
+        // allocation option until the trade definitions agree with the tree.
+        Check(!b.Options.Notables.Entries.ContainsKey("Prospero's Pact"),"Retired passive option excluded");
+        Check(n==1272&&edges==234,"Variant coverage complete");
     }
 }

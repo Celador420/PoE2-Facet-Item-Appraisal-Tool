@@ -36,7 +36,9 @@ internal static partial class QA{
         var replay=new Market("",false);
         replay.Put(new Snapshot(Settings.League,"Exchange",Market.Now-3600,Market.ReadPairs(snapshot.RootElement)),false);
         var guideRune=new Analyst(C,replay).Read(Cases["rune"]);
-        Check(guideRune.Price.Value=="≈8.45 Ex"&&guideRune.Price.Confidence=="Low","Guide historical stack");
+        var guide=Cards.Summarize(guideRune);
+        Check(guide.Market is { Conflict:true,Rates.Length:>=2 }&&guide.ExchangeEx==null&&guide.Metrics[2].Value=="None"&&
+            guide.Metrics[0].Value!=guide.Metrics[1].Value&&guide.Metrics[3].Value=="Check orders","Historical conflict displays separate markets");
         PopupImage(guideRune,"Historical-rune");
         var fn=typeof(Desk).GetMethod("AddCopy",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!;
         bool VisibleLabel(string text)=>Desc<System.Windows.Controls.TextBlock>(shell).Any(t=>t.Text==text);

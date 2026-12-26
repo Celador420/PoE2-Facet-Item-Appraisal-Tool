@@ -43,6 +43,25 @@ internal static class GearComparison
     internal static Brief Select(Result result,Brief fallback){
         var i=result.Item;
         if(i.Kind is "Relic" or "Charm" or "Flask"||i.MapBase||i.Variant!=null||i.Partial||i.Russian)return fallback;
+        // Explicitly offered in the editor. Never let one extra evasion requirement
+        // hide armour or ES gloves with the same attack and resistance combination.
+        if(fallback.Gear?.Advice is {AcrossGloves:true}&&i.Kind=="Gloves"){
+            var focus=new List<Comparison>();
+            foreach(var g in result.Review!.Groups.Where(x=>x.Affix.Source=="explicit"&&x.Share>=.80)){
+                if(g.Affix.Lines.Count!=1)continue;
+                var line=g.Affix.Lines[0];
+                if(line.Values.Length!=1||!line.TradeId.StartsWith("explicit.stat_",StringComparison.Ordinal))continue;
+                var min=g.Effect switch{
+                    "Skill" when g.Affix.Id.Contains("Melee")=>2,
+                    "IncreasedAttackSpeed"=>15,
+                    "ColdResistance" or "FireResistance" or "LightningResistance"=>35,
+                    _=>0
+                };
+                if(min>0&&min<=line.Values[0].Value)focus.Add(new(line.Display,"Min "+min,line.TradeId,min,null));
+            }
+            if(focus.Count==3&&focus.DistinctBy(f=>f.StatId).Count()==3)
+                return fallback with {Focus=focus.OrderBy(x=>x.Minimum).ToArray(),Totals=[],Properties=[]};
+        }
         var totals=new List<GearMinimum>();
         var labels=new List<string>();
         void Minimum(string id,string label,double value,double fraction=.85){

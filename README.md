@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.8.0** · Sidekick 2026.12.8 · Windows x64 · English game client
+**Facet 0.9.0** · Sidekick 2026.12.8 · Windows x64 · English game client
 
 Hover over an item and press **Ctrl+D** to see which modifiers work together and how well they rolled. Pick the stats you care about and click **Search** when you want listings.
 
-**[Download Facet Setup for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.8.0/Facet-Setup-0.8.0.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.8.0/Sidekick-Facet-0.8.0-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.8.0) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+**[Download Facet 0.9.0 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.0/Facet-Setup-0.9.0.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.0/Sidekick-Facet-0.9.0-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.0) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
 
 Setup includes both Facet and its paired Sidekick. You can bind either action to a mouse side button in the tray shortcut editor.
 
@@ -40,7 +40,15 @@ For **Rite of Passage**, use **Match Spirit** to compare the same effect. A low 
 
 ### Exchange confidence
 
-Hourly exchange volumes are historical. A converted reference can reach **Medium** when a second liquid currency market supports the price, the same hour provides the settlement rate and the high-volume markets agree within 20%. Thin, older or conflicting data reduce confidence. Facet withholds the estimate when two large markets disagree sharply. These are separate currency pairs from one feed. A buyer at that price is never guaranteed.
+Hourly exchange volumes are historical. A converted reference can reach **Medium** when a second liquid currency market supports the price, the same hour provides the settlement rate and the high-volume markets agree within 20%. Thin, older or conflicting data reduce confidence. If qualifying markets differ by more than 45% in one hour, Facet shows them separately and leaves the Ritual amount blank. Compare the live orders for the currency and quantity you actually want.
+
+Ctrl+D reuses Sidekick’s poe.ninja and PoE2Scout responses for exchange items. The Ex references show their age and the source’s volume or listing count. The Scout price and count use the most recent observation. Two thin, close references can be a rough guide for a Lineage support. They cannot establish liquidity or fill the Ritual amount on their own.
+
+### Rare combinations
+
+When three strong rolls help the same buyer, Facet points out the combination separately from its confidence in the price. With few matches, test a higher ask and lower it gradually if you can wait. The optional **Compare all gloves** action widens the base, removes item level and defence minimums and compares melee skills, attack speed and one resistance. Add damage, evasion or accuracy separately, then press **Search**. Undo restores the original choices. **Ctrl+D** never submits this comparison by itself.
+
+Trial relics now use a single exact Sanctum stat when the same text exists on equipment. If the row is ambiguous, check it manually. For jewellery, an older printed modifier range can change the roll rating even when the number is unchanged.
 
 ### Reading the assessment
 
@@ -83,9 +91,11 @@ Facet takes the lowest matching ask per seller, up to ten sellers. A suggestion 
 
 ### Updating the paired edition
 
-Exit both paired apps from the tray before replacing them. Run the new **Facet Setup** once and choose **Update both**. To update a portable installation, select the folder containing **Sidekick + Facet.exe**. A recognised local development edition offers **Install + import**, which copies existing preferences and saved items to a new install while keeping the original. Changed program files need review. The previous program files go to a nearby **Cleanup** folder.
+Starting with 0.9.0, choose **Check for updates** from the Facet tray menu or in Settings. An optional check on launch puts a notice in the tray menu and Settings. It stays quiet while you play. Confirm the download and choose when to restart the pair. If you defer, check again to reuse the verified download.
 
-The installer contains the tested pair. It does not check for new versions on startup. Download each update from the [Facet releases](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases). Keep any separate stock Sidekick installation and use one at a time. Both can use the same Windows Sidekick profile. Only Facet releases update the modified Items module. Manual version checks remain available.
+Facet checks the public GitHub release, verifies both the Windows installer and its embedded ZIP against the published SHA-256 digests and updates the existing paired folder. Only a newer stable release from this project qualifies. It leaves the separate stock Sidekick installation in place. Both copies can share a Sidekick profile, so run one at a time.
+
+For the first upgrade from an older version, exit the paired apps from the tray. Run the new Setup and choose **Update both**. Use **Choose folder** to select an existing portable folder containing **Sidekick + Facet.exe**. Wait for the success message and click **Finish**. If Windows interrupts an upgrade, run the same Setup again. Setup stops if it encounters an unknown modification to a program file.
 
 ## Source and credits
 

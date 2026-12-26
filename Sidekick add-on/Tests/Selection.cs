@@ -19,6 +19,7 @@ internal static partial class Check {
         string plain=System.Text.RegularExpressions.Regex.Replace(text,@"\{[^}]+\}\n|\(\d+-\d+\)","");
         var item=services.GetRequiredService<ItemParser>().ParseItem(plain.Replace("\n","\r\n"));
         var filters=await services.GetRequiredService<StatParser>().GetFilters(item);
+        StatPlan.ResolveClassStats(item,filters);
         var all=filters.OfType<ExpandableFilter>().SelectMany(g=>g.Filters).OfType<StatFilter>().Concat(filters.OfType<StatFilter>()).ToArray();
         Console.WriteLine("Relic controls · "+string.Join(" | ",all.Select(f=>f.Stat.Category+" "+f.Stat.Text+" "+string.Join(",",f.Stat.Definitions.SelectMany(d=>d.TradeIds??[])))));
         Is(brief.Focus.Length==2&&brief.Focus.All(c=>c.StatId.StartsWith("sanctum.stat_")),"same relic, two relic-only stats");
@@ -29,18 +30,7 @@ internal static partial class Check {
             Console.WriteLine("Relic actual request · "+item.ItemClass?.Type+" · "+f.Stat.Category+" · "+string.Join(" ",model.Stats.SelectMany(grp=>grp.Filters).Select(ff=>ff.Id)));
         }
         Console.WriteLine("Relic mapping "+brief.Title+" · "+(plan==null?"manual":"exact"));
-        if(brief.Title=="Faster relic runs"){
-            Is(plan==null,"generic gear movement speed cannot be applied as a relic filter");
-            await using var renderer=new HtmlRenderer(services,services.GetRequiredService<ILoggerFactory>());
-            string tip=await renderer.Dispatcher.InvokeAsync(async ()=>{
-                var args=ParameterView.FromDictionary(new Dictionary<string,object?>{{"Reply",Task.FromResult(brief)},{"Item",item},{"Filters",filters}});
-                var comp=await renderer.RenderComponentAsync<FacetSelection>(args);
-                return comp.ToHtmlString();
-            });
-            Is(tip.Contains("different filter")&&!tip.Contains("<button"),"fallback explains how to open the relic comparison");
-            return;
-        }
-        Is(plan!=null,"exact merchant relic mapping");
+        Is(plan!=null,"Exact native relic mapping for "+brief.Title);
         Is(!plan!.Applied&&plan.Count==2,"relic plan is available on exact controls");
         var before=all.Select(f=>(f.Checked,f.Min,f.Max)).ToArray();
         plan!.Toggle();

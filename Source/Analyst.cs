@@ -49,6 +49,7 @@ internal sealed class Analyst(Catalogue c,Market m)
         if(manual?.Ex!=null)a.Price=manual;
         if(!i.Gear){
             if(i.Family is "Augment" or "Currency")Stack(a);
+            else if(i.Family=="Support")a.Set(Verdict.Review,"Support gem","Check the skill and its support requirements. This gem has no equipment rolls.");
             else a.Set(Verdict.Review,"Outside scope","No gear rules apply to this item class.");
             return a;
         }
@@ -88,8 +89,9 @@ internal sealed class Analyst(Catalogue c,Market m)
             a.Set(a.Price.Alert?Verdict.Investigate:Verdict.Reference,a.Price.Alert?"Worth checking":"Exchange reference",a.Price.Evidence);
             var pair=i.Stack>1?a.Price.Ex.Value/i.Stack:a.Price.Ex.Value;
             a.RollHint=a.Price.Unit!=null?a.Price.Unit+" each":Quote.Full(pair)+" Ex each";
-        }else if(a.Price.Disputed)a.Set(Verdict.Investigate,"Check the exchange","Currency markets disagree on this item. Compare live orders in the currency you want.");
+        }else if(a.Price.Disputed)a.Set(Verdict.Investigate,"Check the exchange",a.Price.Evidence);
         else if(a.Price.Alert)a.Set(Verdict.Investigate,"Check the exchange","A high price appeared in very few trades. Check current stock and prices in game.");
+        else if(i.Rarity=="Gem")a.Set(Verdict.Review,"Lineage support","Too little trade history. Check current offers on the Currency Exchange.");
         else a.Set(Verdict.Review,"Check the exchange",first??a.Price.Evidence);
         if(i.Base=="Aldur's Legacy")a.Set(Verdict.Investigate,"Destructive socket effect","This rune can destroy an eligible unique to create a new rune. Check both items first.");
         a.Notes.AddRange(i.Effects);

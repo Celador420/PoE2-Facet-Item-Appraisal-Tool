@@ -1,6 +1,15 @@
-# Why game data 1.0.0.5.3 can use this catalogue
+# Game data for Facet 0.9.0
 
-Facet's bundled data were generated from the 1.0.0.5.2 export. The [ExileData index](https://data.exiledata.dev/index.json) identifies the two exports below. The [public build stamp](https://data.exiledata.dev/current.json) can advance independently of changes to any item stat.
+The catalogue uses [ExileData 1.0.1.2.2](https://data.exiledata.dev/poe2/1.0.1.2.2/poe2-1.0.1.2.2.zip), SHA-256 `2dc206549f9a11f98aa30991bbe261e3d0f60734cb5ff918a2510238d1e86620`. The [1.0.1 patch notes](https://pathofexile2.com/community/post/24252) and the current export informed the review.
+
+- The advanced copy distinguishes 16 ring ranges and six amulet spell damage ranges from their legacy versions. A 24% spell roll is 60% of the way through 21–26 and right at the bottom of 24–28. A plain copy cannot verify the original band.
+- The new pool includes Enriched Bloodstone and Crimson Amulets, the Puppet Master sceptre suffixes and Bat Idol. The catalogue identifies 102 Lineage supports and keeps 628 ordinary supports separate. Catalogue membership says nothing about availability or current prices.
+- Roll strength uses a modifier’s bounds. Spawn frequencies remain separate. The export cannot establish exact chance-to-craft estimates. Items with new or uncertain unique effects require manual comparisons.
+- Prospero’s Pact moved from passive 27417 to 9609. The stored trade option still has the former ID. Skip the ambiguous option until the two sources agree.
+
+## Historical compatibility check for 1.0.0.5.3
+
+The previous catalogue was generated from the 1.0.0.5.2 export. The [ExileData index](https://data.exiledata.dev/index.json) identifies the two exports below. The [public build stamp](https://data.exiledata.dev/current.json) can advance independently of changes to any item stat.
 
 | ExileData export | SHA-256 |
 | --- | --- |

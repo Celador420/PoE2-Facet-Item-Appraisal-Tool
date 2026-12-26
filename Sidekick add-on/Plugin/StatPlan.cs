@@ -1,5 +1,6 @@
 using FacetLink;
 using Sidekick.Game;
+using Sidekick.Game.ItemClasses;
 using Sidekick.Game.Parser.Filters.Types;
 using Sidekick.Game.Parser.Items;
 using Sidekick.Game.Parser.Properties.Definitions;
@@ -17,6 +18,9 @@ public sealed class StatPlan
     private readonly TradeFilter[] fields;
     private readonly List<(TradeFilter Field,int Minimum)> totals=[];
     private TriStatePropertyFilter[] origins=[];
+    private ItemClassFilter? across;
+    private TradeFilter[] narrow=[];
+    internal bool AcrossGloves=>across!=null;
     internal int TotalCount=>totals.Count;
     // The local damage roll has already been replaced by a total in Facet.
     // Send it as a native property only when its class and units match. Never
@@ -57,10 +61,46 @@ public sealed class StatPlan
         chosen=choices;
         groups=all.OfType<ExpandableFilter>().Where(g=>Flatten(g.Filters).Any(x=>choices.Any(c=>c.Filter==x))).ToArray();
     }
+    // The same wording may exist as an equipment stat and a Sanctum stat.
+    // A replacement belongs only to this relic's editor, never to the shared
+    // provider definition or a future pair of gloves with that defence roll.
+    internal static void ResolveClassStats(Item item,List<TradeFilter> filters){
+        bool gloves=item.ItemClass?.Type==ItemClass.Gloves;
+        if(item.Game!=GameType.Poe2||(!gloves&&item.ItemClass?.Type!=ItemClass.SanctumRelic)||
+           item.Properties.Rarity is not (Rarity.Magic or Rarity.Rare))return;
+        for(int k=0;k<filters.Count;k++){
+            if(filters[k] is ExpandableFilter group){ResolveClassStats(item,group.Filters);continue;}
+            if(filters[k] is not StatFilter row||row.Stat is not {HasTradeSupport:true,Category:StatCategory.Explicit} s||
+               s.Definitions.Count==0||s.Definitions.Any(d=>d.MatchedFuzzily||d.Negate))continue;
+            // A native "one of" on gloves otherwise also sends weapon-local
+            // attack speed (210067635). Resolve this known pair only.
+            if(gloves){
+                var activeIds=s.Definitions.SelectMany(d=>d.TradeIds??[]).Where(t=>t.StartsWith("explicit.stat_",StringComparison.Ordinal)).ToHashSet();
+                if(!activeIds.SetEquals(["explicit.stat_681332047","explicit.stat_210067635"]))continue;
+            }
+            var candidates=s.Definitions.SelectMany(d=>(d.TradeIds??[]).Where(id=>gloves?id=="explicit.stat_681332047":id.StartsWith("sanctum.stat_",StringComparison.Ordinal))
+                .Select(id=>(d,id))).ToArray();
+            if(candidates.Length!=1)continue;
+            var (definition,statId)=candidates[0];
+            if(!gloves&&!System.Text.RegularExpressions.Regex.IsMatch(statId,@"\Asanctum\.stat_[0-9]+\z"))continue;
+            var stat=new Stat(gloves?StatCategory.Explicit:StatCategory.Sanctum,s.Text){
+                BlockIndex=s.BlockIndex,LineIndex=s.LineIndex,Values=[..s.Values],
+                Definitions=[new(){Text=definition.Text,TradeIds=[statId],Value=definition.Value,Lines=definition.Lines}]
+            };
+            var exact=new StatFilter(stat,item.Game){Min=row.Min,Max=row.Max,Checked=true,UsePrimaryCategory=true};
+            var probe=new Query();
+            exact.PrepareTradeRequest(probe,item);
+            var ids=probe.Stats.SelectMany(g=>g.Filters).ToArray();
+            if(ids.Length!=1||ids[0].Id!=statId)continue;
+            exact.Checked=row.Checked;
+            filters[k]=exact;
+        }
+    }
     // Drop even Sidekick's default stat-category checks (such as fractured stats)
     // in the paired PoE 2 editor only. Keep the saved profile and non-stat preferences.
     internal static void OpenEditor(Item item,List<TradeFilter> filters){
         if(!FacetSession.Connected||item.Game!=GameType.Poe2)return;
+        ResolveClassStats(item,filters);
         foreach(var field in Flatten(filters))
             if(field is StatFilter or PseudoFilter)field.Checked=false;
     }
@@ -117,7 +157,7 @@ public sealed class StatPlan
             group.Filters.All(f=>f.Id?.StartsWith("explicit.stat_",StringComparison.Ordinal)==true)&&
             string.Equals(s.Text.Trim(),cue.Label.Trim(),StringComparison.OrdinalIgnoreCase);
     }
-    internal static StatPlan? Create(Item item,List<TradeFilter> filters,Brief reply){
+    internal static StatPlan? Create(Item item,List<TradeFilter> filters,Brief reply,bool editor=true){
         var focus=reply.Focus;
         if(item.Game!=GameType.Poe2||focus.Length is 0 or >4||reply.Caution!=null||
            focus.Select(c=>c.StatId).Distinct(StringComparer.Ordinal).Count()!=focus.Length)return null;
@@ -144,6 +184,14 @@ public sealed class StatPlan
             choices.Add(new Choice(hits[0],cue));
         }
         var plan=new StatPlan(all,choices.ToArray());
+        if(editor&&reply.Gear?.Advice is {AcrossGloves:true}){
+            var classes=all.OfType<ItemClassFilter>().ToArray();
+            if(item.ItemClass?.Type!=ItemClass.Gloves||item.Properties.Rarity!=Rarity.Rare||
+               classes.Length!=1||classes[0].BaseType!=item.TradeItem?.Type||reply.Basis?.Base!=classes[0].BaseType||
+               focus.Length!=3||!focus.All(c=>c.Minimum>0&&c.Maximum==null))return null;
+            plan.across=classes[0];
+            plan.narrow=all.Where(x=>x is ItemLevelFilter or EvasionRatingFilter or ArmourFilter or EnergyShieldFilter).ToArray();
+        }
         // Compare equipped value first. A coincidental fracture or desecration
         // must not make all other equipped alternatives disappear. Keep
         // corruption, the actual base and every manually chosen range intact.
@@ -154,7 +202,7 @@ public sealed class StatPlan
     }
     internal void Toggle(){
         if(restore!=null){restore();restore=null;return;}
-        var checks=fields.Concat(groups).Concat(totals.Select(x=>x.Field)).Select(f=>(f,f.Checked)).ToArray();
+        var checks=fields.Concat(groups).Concat(narrow).Concat(across==null?[]:new TradeFilter[]{across}).Concat(totals.Select(x=>x.Field)).Select(f=>(f,f.Checked)).ToArray();
         var states=origins.Select(f=>(f,f.Checked)).ToArray();
         var integers=totals.Select(x=>x.Field).OfType<IntPropertyFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
         var doubles=totals.Select(x=>x.Field).OfType<DoublePropertyFilter>().Select(f=>(f,f.Min,f.Max)).ToArray();
@@ -173,6 +221,8 @@ public sealed class StatPlan
             if(f is DoublePropertyFilter d){d.Min=min;d.Max=null;}
             f.Checked=true;
         }
+        if(across!=null)across.Checked=true;
+        foreach(var f in narrow)f.Checked=false;
         foreach(var f in fields)f.Checked=false;
         foreach(var f in origins)f.Checked=null;
         foreach(var g in groups)g.Checked=true;

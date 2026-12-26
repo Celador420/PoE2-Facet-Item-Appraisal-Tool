@@ -55,6 +55,7 @@ internal sealed class Parser(Catalogue c)
         if(it.SpecialBase)it.Warn("Transformed base. Verify the exact version and socket rules.");
         it.UniqueInfo=it.Unique?c.Uniques.GetValueOrDefault(it.Name+"|"+it.Base):null;
         it.Family=c.Runes.ContainsKey(it.Base)&&!it.Unique?"Augment":it.Unique?"Unique":it.Jewel?"Jewel":it.Rarity=="Normal"?"Base":it.Rarity;
+        if(it.Rarity=="Gem"&&c.Lineage.Contains(it.Base))it.Family="Currency";
         var parts=blocks.Skip(1).Select(a=>it.Russian?a.Select(Translate).ToArray():a).ToArray();
         double phys=0,ele=0,chaos=0,elementLines=0;
         var propBlocks=new HashSet<int>();
@@ -110,6 +111,7 @@ internal sealed class Parser(Catalogue c)
             if(it.Effects.Count==0)it.Warn("This socketable has no confirmed slot effects.");
             return it;
         }
+        if(it.Rarity=="Gem"&&c.OrdinarySupports.Contains(it.Base)){it.Family="Support";return it;}
         if(!it.Gear){if(it.Family!="Currency")it.Warn("This item type is outside the equipment catalogue.",true);return it;}
         if(it.BaseInfo?.ExceptionalOnly==true&&!it.Unique)it.Warn("This base has no confirmed ordinary pool in the current data.",true);
         if(it.BaseInfo?.RingPool==true)it.Warn("Grasping Mail can also roll ring modifiers. Verify the base before crafting.");

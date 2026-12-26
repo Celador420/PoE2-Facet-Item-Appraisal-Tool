@@ -50,7 +50,7 @@ internal sealed partial class ReferenceBook
     internal ReferenceMod[][][] Families=[];
     internal HashSet<string>[] Ids=[];
     internal int IndexSize=>Options.Notables.Entries.Count+Options.Radius.Entries.Count+Options.Skills.Entries.Count;
-    internal const string Digest="2740DE4175224922864079A20AA145FD3E8F64C32E7A407F47DF78B4C4D3719C";
+    internal const string Digest="5F419FB26081A298917BDBB58CA008EB5F047370DD2770944DC08B23EB77F862";
     static T Asset<T>(string name,string digest){
         using var s=typeof(ReferenceBook).Assembly.GetManifestResourceStream("Facet.Reference."+name)
             ??throw new InvalidDataException("This Facet build is missing "+name+".");
@@ -69,7 +69,7 @@ internal sealed partial class ReferenceBook
             Jewels=Read<Dictionary<string,JewelDefinition>>("variants.json"),
             Options=Read<ReferenceOptions>("options.json"), Examples=Read<ReferenceExample[]>("examples.json")
         };
-        if(t.Version!=manifest.Version||t.Pools.Length!=98||t.Bases.Count!=1105||t.Mods.Count!=2059||
+        if(t.Version!=manifest.Version||t.Pools.Length!=98||t.Bases.Count!=1107||t.Mods.Count!=2061||
             book.Rules.Length!=23||book.Jewels.Count!=12||book.Examples.Length!=27)
             throw new InvalidDataException("Incomplete reference catalogue.");
         foreach(var (id,m) in t.Mods)m.Id=id;

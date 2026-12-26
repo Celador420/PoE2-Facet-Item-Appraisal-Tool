@@ -1,6 +1,6 @@
 Facet is a personal, unofficial companion for Path of Exile 2. It is not affiliated with or endorsed by Grinding Gear Games.
 Item and game data © Grinding Gear Games. For local, non-commercial use.
-Market references from PoE2Scout and poe.ninja. ExileData patch 1.0.0.5.2 supplies cross-checks, exclusion groups and augment effects. Exiled Exchange 2 supplies data for translations and trade identifiers. Path of Building Community supplies the item data tables. Sidekick examples are for offline tests only. Unique identities and roll ranges cross-checked against the numerical index at https://poe2db.tw/us/Unique_item and verified ExileData game descriptions.
+Market references from PoE2Scout and poe.ninja. ExileData patch 1.0.1.2.2 supplies cross-checks, exclusion groups and augment effects. Exiled Exchange 2 supplies data for translations and trade identifiers. Path of Building Community supplies the item data tables. Sidekick examples are for offline tests only. Unique identities and roll ranges cross-checked against the numerical index at https://poe2db.tw/us/Unique_item and verified ExileData game descriptions.
 
 Exiled Exchange 2
 MIT License

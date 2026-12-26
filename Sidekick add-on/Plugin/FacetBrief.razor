@@ -4,8 +4,12 @@
 @using Sidekick.Modules.Items.Trade
 @implements IDisposable
 
-@if (current is { } brief)
+@inject IServiceProvider Provider
+
+@if (current is { } source)
 {
+    var view=feed?.Compare(source,DateTimeOffset.UtcNow,League())??new ExchangeView(source);
+    var brief=view.Card;
     <section class="fc-wrap" aria-label="Facet appraisal">
         <style>
         .fc-wrap{--fc-mint:#8ce6d0;--fc-muted:#b8c5d6;--fc-edge:#374554;container-type:inline-size;margin:2px 0 12px;color:#f0f4fa;font:normal 14px/1.35 "Segoe UI",sans-serif;text-align:left;background:#18202a;border:1px solid var(--fc-edge);border-radius:8px;overflow:hidden}
@@ -88,6 +92,17 @@
                         </div>
                     }
                 </div>
+                @if(view.History is {} history)
+                {
+                    <div class="fc-price">@history</div>
+                }
+                @if(brief.Gear?.Advice is {} fit && brief.Caution==null && evidence?.Suggested!=true)
+                {
+                    <div class="fc-warn">
+                        <b>Watch for underselling.</b> @(fit.Combination==brief.Reason?"":fit.Combination+". ")
+                        @fit.Tip If matches are scarce, try a higher ask and lower it gradually.
+                    </div>
+                }
                 @if(evidence is { Note.Length:>0 } asks)
                 {
                     <div class="fc-price @(asks.Suggested?"fc-advice":"")">
@@ -152,6 +167,11 @@
     [Parameter] public Item? Subject {get;set;}
     [Parameter] public TradeService? Offers {get;set;}
     private Brief? current;
+    private ExchangeFeed? feed;
+    private string? League(){
+        try{return (Provider.GetService(typeof(global::Sidekick.Game.Providers.LeagueProvider)) as global::Sidekick.Game.Providers.LeagueProvider)?.Current.Id;}
+        catch(InvalidOperationException){return null;}
+    }
     private AskCard? evidence;
     private TradeService? subscribed;
     private Task<Brief>? active;
@@ -163,6 +183,12 @@
             if(subscribed!=null)subscribed.Changed-=Refresh;
             subscribed=Offers;
             if(subscribed!=null)subscribed.Changed+=Refresh;
+        }
+        var next=Subject!=null?ExchangeFeed.For(Subject):null;
+        if(feed!=next){
+            if(feed!=null)feed.Changed-=Refresh;
+            feed=next;
+            if(feed!=null)feed.Changed+=Refresh;
         }
         var pending=Reply;
         if(active!=pending){current=null;evidence=null;active=pending;}
@@ -192,6 +218,7 @@
     }
     public void Dispose(){
         disposed=true;
+        if(feed!=null)feed.Changed-=Refresh;
         if(subscribed!=null)subscribed.Changed-=Refresh;
     }
 }

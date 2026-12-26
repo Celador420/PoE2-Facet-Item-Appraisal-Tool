@@ -47,7 +47,7 @@ $results=foreach($mode in 'standalone','paired'){
     $reportPath=Join-Path $base 'Files\Local\self-test.json'
     $r=Get-Content -LiteralPath $reportPath -Raw -Encoding utf8|ConvertFrom-Json
     if($r.pairedPreflight -ne $isPair -or $r.samples.Count -ne 11 -or (Compare-Object $expected.samples $r.samples)){throw 'Self-test differs'}
-    if($r.app -ne '0.8.0.0' -or $r.checkedVariants.Count -ne 27 -or (Compare-Object $expected.checkedVariants $r.checkedVariants -SyncWindow 0)){throw 'Different built-in catalogue results'}
+    if($r.app -ne '0.9.0.0' -or $r.checkedVariants.Count -ne 27 -or (Compare-Object $expected.checkedVariants $r.checkedVariants -SyncWindow 0)){throw 'Different built-in catalogue results'}
     foreach($prop in 'app','league','game','bases','mods','uniques','socketables','referenceDigest','referenceBases','referenceModifiers','pairRules','specialJewels'){if($r.$prop -ne $expected.$prop){throw "Wrong $prop"}}
     $txt=[IO.File]::ReadAllText($trace)
     foreach($piece in 'host\fxr\10.0.16\hostfxr.dll','shared\Microsoft.NETCore.App\10.0.16\coreclr.dll','shared\Microsoft.WindowsDesktop.App\10.0.16\PresentationFramework.dll'){

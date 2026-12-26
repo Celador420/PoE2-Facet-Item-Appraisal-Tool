@@ -22,6 +22,7 @@ internal sealed class Preferences
         _=>"Ctrl + C checks a normal copy. Ctrl + Alt + C still works for extra tier and hybrid details."
     };
     public bool Market{get;set;}=true;
+    public bool CheckOnStart{get;set;}
     public int Position{get;set;}=0;
     public int Seconds{get;set;}=6;
     public bool FocusOnly{get;set;}
@@ -66,6 +67,16 @@ internal static partial class Cards
             (compact?"Price conf.":"Price confidence",price.Confidence,price.Confidence=="None"?price.Disputed?"Rates disagree":a.Item.Unidentified?"Unidentified":a.Item.Gear&&!a.Item.Unique?"Needs listings":price.Lines.Count>0?"Insufficient data":"No recent match":price.Reference?"Listings only":price.Basis=="Manual prices"?"Your matches":"Hourly trades",price.Confidence=="Low"?Gold:Muted),
             (price.Reference?"Value · ref":"Value",price.Value,price.Reference?"Name + base only":price.Ex==null?a.Item.Family is "Currency" or "Augment"?"Check exchange":"Check listings":price.Basis,price.Ex==null?Muted:Ink)
         };
+        if(price.Disputed&&price.Rates.Length>=2){
+            for(int k=0;k<2;k++){
+                var row=price.Rates[k];
+                metrics[k]=(row.Currency+" market",Quote.Amount(row.Ex)+" Ex",$"{row.Count:N0} traded",Gold);
+            }
+            metrics[3]=("Per unit","Check orders","Before gold",Gold);
+        }else if(a.Item.Family=="Currency"){
+            metrics[1]=price.Rates.FirstOrDefault() is {} row?("Units traded",row.Count.ToString("N0",Inv),"Hourly volume",Muted):
+                ("Market",a.Item.Rarity=="Gem"?"Lineage":"Currency","Check orders",Muted);
+        }
         if(a.Review is {} review){
             metrics[0]=("Core rolls",review.Quality,"60%+ of max",review.Strong>=2?Mint:Ink);
             metrics[1]=("Synergy",review.Use,review.Hint,review.Strong>=2?Mint:Ink);

@@ -46,7 +46,7 @@ internal static partial class QA{
         Check(implicitRoll.Item.Mods[0].Within==1&&implicitRoll.Verdict==Verdict.Base,"Implicit roll on normal amulet");
         var special=engine.Read("Item Class: Amulets\nRarity: Rare\nStorm Eye\nSolar Amulet\n--------\nItem Level: 82\n--------\n{ Suffix Modifier }\n+3 to Level of all Projectile Skills");
         Check(!special.Craft.Any(s=>s.Has("spell skills")||s.Has("minion skills")),"Skill level families cannot coexist");
-        Check(C.AugmentDetails.Count==318&&C.Runes.Values.All(x=>x.Length>0),"All slot effects present");
+        Check(C.AugmentDetails.Count==319&&C.Runes.Values.All(x=>x.Length>0),"All slot effects present");
         Check(C.AugmentDetails["Greater Storm Rune"].Bonded.Length==4&&C.Runes["Greater Storm Rune"].Length==3,"Bonded bonuses separate");
         var rare=engine.Read(Cases["armour"]);
         var similar=Trade.Make(rare,similar:true)!;
@@ -68,17 +68,19 @@ internal static partial class QA{
             if(q.Ex.HasValue)adequate++;
             else if(q.Thin)thin++;else if(q.Disputed)conflict++;else noPair++;
             if(r.Noteworthy&&q.Alert)high++;
-            result.Add($"{rune,-42} {q.Value,-15} {q.Confidence,-9} {r.Title,-21} {q.Evidence}");
-            if(q.Ex.HasValue)Check(q.Ex>0&&q.Confidence!="None","Positive quote "+rune);
+            var detail=q.Disputed?string.Join(" | ",q.Rates.Select(p=>$"{p.Currency} {p.Count} traded ≈{Quote.Full(p.Ex)} Ex")):q.Evidence;
+            result.Add($"{rune,-42} {q.Value,-15} {q.Confidence,-9} {r.Title,-21} {detail}");
+            Check(q.Ex.HasValue?q.Ex>0&&q.Confidence!="None"&&!q.Disputed:
+                q.Confidence=="None"&&Cards.Summarize(r).ExchangeEx==null,"Eligible quote or no automatic estimate "+rune);
             if(rune=="Aldur's Legacy")Check(q.Unit?.EndsWith(" Div")==true&&q.Confidence=="Low"&&q.Ex>3000&&r.Title.Contains("Destructive"),"No direct pair, liquid Div observation, destructive effect");
-            if(rune=="Greater Storm Rune")Check(q.Disputed&&q.Ex is >2.10 and <2.12&&q.Confidence=="Low","Larger Ex market retained with warning");
+            if(rune=="Greater Storm Rune")Check(q.Disputed&&q.Rates[0].Ex is >2.10 and <2.12&&q.Rates.Length>=2&&q.Ex==null&&Cards.Summarize(r).ExchangeEx==null,"Larger Ex market visible with dissent and no stack amount");
             if(rune=="Perfect Glacial Rune")Check(q.Ex==null&&q.Thin&&q.Alert,"Thin high-value markets");
         }
         string stamp=DateTimeOffset.FromUnixTimeSeconds(long.Parse(File.ReadAllText("Research/scout-pairs-epoch.txt").Trim())).ToString("u");
         string total=$"Fixed completed hour starting {stamp}. {rows.Count} traded instruments, {C.Runes.Count} socketables · {adequate} unit quotes, {thin} thin, {conflict} conflicts suppressed, {noPair} no pairing. {high} high-value flags.";
         File.WriteAllLines("Verification/Exchange replay.txt",new[]{total,"Historical fixture for tests only. Freshness set to one hour to replay that hour."}.Concat(result));
         Console.WriteLine(total);
-        Check(adequate+thin+conflict+noPair==318,"All exchange results classified");
+        Check(adequate+thin+conflict+noPair==319,"All exchange results classified");
         var test=new Market("",false);
         var item=Case("rune");
         Quote Value(PairPrice[] ps){

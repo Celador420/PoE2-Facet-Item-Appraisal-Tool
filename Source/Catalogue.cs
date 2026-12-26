@@ -61,6 +61,8 @@ internal sealed class ModDef
     public string[] Ordinary{get;set;}=[];
     public string[] Blocked{get;set;}=[];
     public string[] Exclusions{get;set;}=[];
+    public string[] Legacy{get;set;}=[];
+    [JsonIgnore] public Pattern[] LegacyPatterns=[];
     [JsonIgnore] public Pattern[] Patterns=[];
     public bool Genesis(BaseInfo b)=>Conditional.Length>0&&!Ordinary.Intersect(b.Tags).Any();
 }
@@ -144,6 +146,8 @@ internal sealed class Catalogue
     public Dictionary<string,string> Alias{get;set;}=[];
     public Dictionary<string,string> Headers{get;set;}=[];
     public Dictionary<string,StatInfo> Stats{get;set;}=[];
+    public HashSet<string> Lineage{get;set;}=[];
+    public HashSet<string> OrdinarySupports{get;set;}=[];
     public HashSet<string> Chance{get;set;}=[];
     public HashSet<string> Premium{get;set;}=[];
     [JsonIgnore] public Dictionary<string,List<Term>> Terms=new(StringComparer.OrdinalIgnoreCase);
@@ -160,8 +164,11 @@ internal sealed class Catalogue
     {
         var original=File.ReadAllBytes(Settings.Data("catalogue.json"));
         var c=JsonSerializer.Deserialize<Catalogue>(original,Settings.Json)!;
-        if(c.Patch!="1.0"||c.Build!="1.0.0.5.2"||c.AugmentDetails.Count!=318||c.Bases.Count<1500||c.Mods.Length<2000)throw new InvalidDataException("Catalogue mismatch.");
-        foreach(var m in c.Mods.Concat(c.Special))m.Patterns=m.Lines.Select(x=>new Pattern(x)).ToArray();
+        if(c.Patch!="1.0"||c.Build!="1.0.1.2.2"||c.AugmentDetails.Count!=319||c.Lineage.Count!=102||c.Bases.Count<1500||c.Mods.Length<2000)throw new InvalidDataException("Catalogue mismatch.");
+        foreach(var m in c.Mods.Concat(c.Special)){
+            m.Patterns=m.Lines.Select(x=>new Pattern(x)).ToArray();
+            m.LegacyPatterns=m.Legacy.Select(x=>new Pattern(x)).ToArray();
+        }
         c.Extras=new ModPool(c.Special);
         c.Lookup=c.Pools.Select(ids=>new Lazy<ModPool>(()=>new ModPool(ids.Select(i=>c.Mods[i]).ToArray()))).ToArray();
         c.Reference=ReferenceBook.Load(c,original);

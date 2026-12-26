@@ -1,16 +1,16 @@
 {
-  "Catalogues/Catalogue preview.html": "497527a29152b84c0ef7c6e092efeecb0d48f32412b88866069dd828d3904c43",
-  "Catalogues/Data/conflicts.json": "fe5c259d05b8204c85d530523922aa73a0d35ca740b28375aaf01e967b8fdccb",
-  "Catalogues/Data/crafting.json": "f06e9a789fd50bde187e04a1f6fe5740124e1a6c2ab8d371b1a3cb2f5a79c967",
+  "Catalogues/Catalogue preview.html": "ec37b1f2b8650b3df5c3f3eb08a2ff39e0751ee790e1b2f4a9f280d4c3136bc0",
+  "Catalogues/Data/conflicts.json": "f3aae2120ae05951d31d0af77ad30573172160a386b28288c2e269324ff42a76",
+  "Catalogues/Data/crafting.json": "9fdc33fefbd3d3fcae99f11b84a5dd5b342ddc0e81415b0a227dbf9d1be77600",
   "Catalogues/Data/examples.json": "4c878e71f2410e6cc190e5cb661c1464ce4f04f7ebb0123e562b1ef38dda0707",
-  "Catalogues/Data/excluded.json": "ee9343a277035c467775ffbd92b764419ff51581efabfe4704c2b479139bec08",
-  "Catalogues/Data/manifest.json": "2740de4175224922864079a20aa145fd3e8f64c32e7a407f47df78b4c4d3719c",
-  "Catalogues/Data/options.json": "4b51d4ea332b2dd5480eb4560621a985d10a281d1da96dca8bc384afcdcfe675",
+  "Catalogues/Data/excluded.json": "523792915f0a8c2c8cf2ade33cb45341e138034b71ab06a1e0fa6e8fa1811728",
+  "Catalogues/Data/manifest.json": "5f419fb26081a298917bdbb58ca008eb5f047370dd2770944dc08b23eb77f862",
+  "Catalogues/Data/options.json": "54597898f85cb37abd942168b2e140734d2b7ecb3d0ec8075aadc574594e4d80",
   "Catalogues/Data/patterns.json": "8bfe11e79bc558ca4979ffcf9d5fc158fd204a957f49d46dde2b70a75a661ac2",
   "Catalogues/Data/variants.json": "8a2681f5e0baf49bde043a88405906e917a3efc5e10e6568515634c1457d9612",
-  "Data/Guide.html": "7c5905b9fe4c4bca73b6615c46807780aa133558975783e4a1f91b6c9c8ce493",
-  "Data/Notices.txt": "cbf687ed113b547a148a76603b4967ffa45aee453e0ce910f4fb5d19588f005c",
-  "Data/catalogue.json": "fbe9c2d53d688a0c1686be2a245e77b78b532ac3b152a398e9384027b28febb1",
+  "Data/Guide.html": "dfc502d5ec917e54be438269d3be3b6fa17f1c9abebda642a3716d4678e3937e",
+  "Data/Notices.txt": "c94edde95878557c4bf1bfb87ee7bfc2ea160694713a6874b2f80a2018d7a8f0",
+  "Data/catalogue.json": "ff7bc62c72d74a3bf44e689cf538a288968e790c3ec431f61c5635de6c42bc11",
   "Data/samples.json": "f3555dfa7b11d1f6ee91f4aecfbcf4749e691d560787359d318c45ac568fb5b9",
   "Packages/Sidekick-windows-x64-Portable.zip": "8d850f0c61cd9317eb332447489ba6416bd2bb0807cfc609090fe526eb103c7c",
   "Research/Scout-sixhours.json": "d653f576eed5a77b1e168cec203cbdf8bbc55c2d0e83b16fc59a3521994827ac",
@@ -161,5 +161,5 @@
   "Tests/export-lines.json": "28dae8adc3d85ae8c1a7f4e165e84cf9ce5b398d858fae6104a0dcbb4e2ccf24",
   "Tests/level-sweep.json": "6f705130d554318f2553644b64b52f6318980b0101ed0ed1d891c7fe4ec78df6",
   "Tests/references.json": "424cf657dcc90a4243c3a5b49001228a610ceadedac29789602ea263d3322886",
-  "Verification/Version-at-publish.json": "944042c863e91c8a8cac107c4af06d5f16c1d1d7c2bcd392f3fbfa1c7ef9c51e"
+  "Verification/Version-at-publish.json": "7efcccaa8675804edd908d43ed991e0162ce3cc1d01341156bf719dabc101bbe"
 }

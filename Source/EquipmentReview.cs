@@ -25,7 +25,7 @@ internal sealed record RatedGroup(Affix Affix,string Role,string Effect,double? 
         Affix.BestAllowed is not int best?"":best==Affix.EffectiveTier?"Best at this iLvl":"iLvl allows T"+best;
     internal RollInfo Info(int level)=>new(
         string.Join(" · ",Affix.Lines.Select(x=>x.Display)),Join(Affix.TLabel,Side,Level(level)),Role,
-        Band(Affix.Lines,Affix.Id),Strength);
+        (Affix.Legacy?"Legacy · ":"")+Band(Affix.Lines,Affix.Id),Strength);
 }
 
 internal static class EquipmentReview
@@ -120,7 +120,7 @@ internal static class EquipmentReview
             case "Boots":
                 return P("Movement",normal+res+"MovementVelocity",attr+utility);
             case "Gloves" when Has("PhysicalDamage")||Has("IncreasedAttackSpeed")||Has("ColdDamage")||Has("FireDamage")||Has("LightningDamage"):
-                return P("Attack builds",attack+"IncreasedLife Skill CriticalStrikeChance",attr+res+"IncreasedAccuracy");
+                return P(Skill("Melee")?"Melee attacks":"Attack builds",attack+"IncreasedLife Skill CriticalStrikeChance",attr+res+"IncreasedAccuracy");
             case "Shield" when Has("LocalIncreasedBlockPercentage"):
                 return P("Block defence",normal+"LocalIncreasedBlockPercentage"+res,attr);
             case "Gloves" or "Body Armour" or "Helmet" or "Shield" or "Belt":
@@ -201,6 +201,15 @@ internal static class EquipmentReview
         string summary=Evidence(i,core);
         if(string.IsNullOrEmpty(summary))return;
         a.Review=new(use.Label,rated,strong,core.Length,rated.Count(g=>g.Role=="Support"),condition,summary,borderline);
+        if(Advice(a) is {AcrossGloves:true} fit){
+            a.Set(Verdict.Investigate,"Strong melee combination",fit.Combination);
+            return;
+        }
+        if(i.Kind=="Dagger"&&strong==0&&i.Aps>0&&i.Pdps>0&&i.Edps>0&&
+           a.Verdict==Verdict.Investigate&&!a.Price.Alert&&!a.HighlightPair&&i.Sockets<=b.NormalSockets&&i.Quality<=20){
+            a.Set(Verdict.Review,"Check mixed damage",summary);
+            return;
+        }
         // Never discard an independent warning, a premium crafting base, a
         // verified standout property, a manual quote or an exceptional copy.
         if(a.Price.Alert||a.Verdict==Verdict.Base||a.HighlightPair||a.Title=="Strong for levelling"||
@@ -228,6 +237,39 @@ internal static class EquipmentReview
         }
         string limit=Limitation(i,core,priority);
         a.Set(verdict,title,Join(summary,limit));
+    }
+
+    // A premium is a possibility to check, never a price prediction. Require
+    // independent, ordinary rolls that serve the same use. Gaps between asks
+    // and user sales, listing counts, item names and raw tier counts are absent.
+    internal static FitAdvice? Advice(Result a){
+        var i=a.Item;
+        if(a.Review is not {} review||i.Rarity!="Rare"||i.Locked||i.Augmented||i.SpecialBase||
+           i.CustomSlots||i.Partial||i.Russian||i.Unidentified||a.Price.Basis=="Manual prices")return null;
+        var candidates=review.Groups.Where(g=>g.Role!="Other"&&g.Share>=.80&&g.Affix.Clear&&
+            g.Affix.Source=="explicit"&&!g.Affix.Legacy&&g.Affix.Lines.Count==1).ToArray();
+        RatedGroup? Find(string effect,double min=0)=>candidates.FirstOrDefault(g=>g.Effect==effect&&
+            g.Affix.Lines[0].Values.Length==1&&g.Affix.Lines[0].Values[0].Value>=min);
+        RatedGroup? Skill(string what)=>candidates.FirstOrDefault(g=>g.Skill&&g.Affix.Id.Contains(what,StringComparison.Ordinal));
+        var resist=Find("ColdResistance",35)??Find("FireResistance",35)??Find("LightningResistance",35);
+        var melee=Skill("Melee");
+        var speed=Find("IncreasedAttackSpeed",15);
+        var group=i.Kind switch{
+            "Gloves" when melee!=null&&melee.Affix.Lines[0].Values[0].Value>=2&&speed!=null&&resist!=null=>new[]{melee,speed,resist},
+            "Gloves" when speed!=null=>[speed,Find("IncreasedLife"),resist],
+            "Amulet" or "Focus" when Skill("Spell")!=null=>[Skill("Spell"),Find("IncreasedCastSpeed"),Find("SpellDamage")],
+            "Amulet" when Skill("Minion")!=null=>[Skill("Minion"),Find("BaseSpirit"),Find("MinionDamage")],
+            "Helmet" when Skill("Minion")!=null=>[Skill("Minion"),Find("IncreasedLife"),resist],
+            "Boots"=>[Find("MovementVelocity",30),Find("IncreasedLife"),resist],
+            "Quiver"=>[Find("DamageWithBowSkills"),Find("IncreasedAttackSpeed"),Skill("Projectile")],
+            _=>Array.Empty<RatedGroup?>()
+        };
+        if(group.Length!=3||group.Any(g=>g==null)||group.Distinct().Count()!=3)return null;
+        bool gloves=i.Kind=="Gloves"&&group[0]==melee;
+        var labels=group.Select(g=>g!.Affix.Lines[0].Display.Replace("to Level of all ","").Replace("increased ","").Replace("to maximum ","").Replace("to ",""));
+        return new(string.Join(" · ",labels),gloves?
+            "Compare all glove bases first. Add damage, evasion or accuracy one at a time.":
+            "Compare the three strengths together, then relax one filter at a time.",gloves);
     }
 
     static string Condition(Item i,Affix[] mods){
@@ -275,7 +317,7 @@ internal static class EquipmentReview
         if(skill!=null)bits.Add(skill.Affix.Lines[0].Display.Replace("to Level of all ","").Replace("to Level of ",""));
         var dps=i.Pdps+i.Edps+i.ChaosDps;
         if(i.Aps>0&&dps>0&&i.Kind is not ("Wand" or "Staff" or "Sceptre")){
-            bits.Add(F(Round(dps,1))+(dps==i.Pdps?" physical DPS":" total DPS"));
+            bits.Add(F(Round(dps,2))+(dps==i.Pdps?" physical DPS":" total DPS"));
             if(i.Pdps>0&&dps>i.Pdps)bits.Add(F(Round(i.Pdps,1))+" physical");
             bits.Add(F(i.Aps)+" APS");
             Add(i.Crit,"crit",true);

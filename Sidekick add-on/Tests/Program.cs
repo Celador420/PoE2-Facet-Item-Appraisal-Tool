@@ -194,6 +194,8 @@ internal static partial class Check {
         Is(pair.Name=="Fulgent Vessel"&&pair.Focus.Length==2&&pair.Focus.Any(x=>x.Threshold=="Min 4")&&pair.Focus.Any(x=>x.Threshold=="Min 10")&&pair.Focus.All(x=>!x.Label.Contains("Shades")),"core stats only");
         Is(pair.Metrics.Length==4&&pair.Metrics[3].Value=="Unknown","no inferred sale price");
         await CheckSelection(services,text,pair);
+        ExchangeCases();
+        await ManualQueries(services);
         await CheckRecovery(services,pair);
         await CheckRitual(services,pair);
         await CheckPriceCards(services,text,pair);

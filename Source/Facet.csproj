@@ -7,10 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Facet</AssemblyName>
     <RootNamespace>Facet</RootNamespace>
-    <Product>Facet 0.8.0 · PoE 2 Item Appraisal</Product>
-    <AssemblyTitle>Facet 0.8.0</AssemblyTitle>
-    <Description>Facet 0.8.0 · PoE 2 Item Appraisal</Description>
-    <Version>0.8.0</Version>
+    <Product>Facet 0.9.0 · PoE 2 Item Appraisal</Product>
+    <AssemblyTitle>Facet 0.9.0</AssemblyTitle>
+    <Description>Facet 0.9.0 · PoE 2 Item Appraisal</Description>
+    <Version>0.9.0</Version>
     <ApplicationIcon Condition="Exists('..\Data\Facet.ico')">..\Data\Facet.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <InvariantGlobalization>false</InvariantGlobalization>
