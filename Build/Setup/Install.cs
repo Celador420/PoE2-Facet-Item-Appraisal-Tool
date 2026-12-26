@@ -16,7 +16,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 [assembly:AssemblyTitle("Facet Setup")]
-[assembly:AssemblyVersion("0.9.0.0")]
+[assembly:AssemblyVersion("0.9.1.0")]
 
 internal static class Install {
     const string App="Sidekick + Facet.exe", Data="Files/Checksums.sha256";
@@ -354,9 +354,24 @@ internal static class Install {
         Require(!target.StartsWith(@"\\")&&target.Length>3&&target.Length<94&&
             Equal.Equals(Member(target,"Files/Local/Updates"),here)&&Existing(target),"Invalid target.");
         string marker=Member(here,"apply-"+token+".txt");
-        Require(new FileInfo(marker).Length==64&&Equal.Equals(File.ReadAllText(marker),Digest(Self.Location)),"Invalid package.");
-        Require(AssemblyName.GetAssemblyName(Member(target,"Files/Facet/Facet.dll")).Version<Self.GetName().Version,"Already updated.");
+        Require(File.Exists(marker)&&new FileInfo(marker).Length==64&&Equal.Equals(File.ReadAllText(marker),Digest(Self.Location)),"Invalid package.");
         File.Delete(marker);
+        const string dll="Files/Facet/Facet.dll";
+        string installed=Member(target,dll);
+        var version=AssemblyName.GetAssemblyName(installed).Version;
+        Require(version<=Self.GetName().Version,"A newer pair is installed.");
+        if(version==Self.GetName().Version){
+            // Apply writes the inventory last. A power loss after replacing Facet.dll
+            // can leave its new version beside the previous pair's inventory.
+            // Resume only when that DLL exactly matches this verified payload.
+            using(var payload=Self.GetManifestResourceStream("pair"))
+            using(var zip=new ZipArchive(payload,ZipArchiveMode.Read))
+            using(var list=File.OpenRead(Member(target,Data))){
+                var claimed=Inventory(list);
+                var incoming=Inventory(zip.GetEntry("Sidekick + Facet/"+Data).Open());
+                Require(!Equal.Equals(claimed[dll],incoming[dll])&&Equal.Equals(Digest(installed),incoming[dll]),"Already updated.");
+            }
+        }
         return target;
     }
     static void WaitForPair(string path){

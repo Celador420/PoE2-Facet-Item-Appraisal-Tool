@@ -45,7 +45,7 @@ internal static partial class Check {
         var opts=new JsonSerializerOptions{DefaultIgnoreCondition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull};
         foreach(var (id,fixture) in input){
             Item subject;
-            try{subject=services.GetRequiredService<ItemParser>().ParseItem(fixture.Text.ReplaceLineEndings("\r\n"));}
+            try{subject=await PairedItems.Parse(services,fixture.Text.ReplaceLineEndings("\r\n"));}
             catch(Sidekick.Common.Exceptions.UnparsableException)when(probe){
                 output.Add(new{id,fixture.Summary.CanCompare,prepared=false,quick=false,error="parser"});
                 continue;

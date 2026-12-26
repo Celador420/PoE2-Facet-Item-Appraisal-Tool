@@ -78,12 +78,12 @@ internal sealed class ExchangeFeed
         var pending=ninjaPending||scoutPending;
         bool a=Fresh(ninja,now),b=Fresh(scout,now);
         decimal ratio=a&&b?Math.Max(ninja!.Ex,scout!.Ex)/Math.Min(ninja.Ex,scout.Ex):1;
-        var unit=brief.ExchangeEx/Math.Max(1,brief.Units);
+        var unit=m.ForgeUnit??brief.ExchangeEx/Math.Max(1,brief.Units);
         bool Apart(decimal v)=>unit is >0&&(v>1.45m*unit||unit>1.45m*v);
         bool independent=ratio>1.45m;
         bool split=m.Conflict||independent||a&&Apart(ninja!.Ex)||b&&Apart(scout!.Ex);
         var prices=brief.Metrics.ToArray();
-        if(ninja!=null||scout!=null||pending||m.Lineage){
+        if(!m.ForgeConflict&&m.ForgeUnit==null&&(ninja!=null||scout!=null||pending||m.Lineage)){
             prices[0]=Source("poe.ninja",ninja,ninjaPending,false,now);
             prices[1]=Source("PoE2Scout",scout,scoutPending,true,now);
         }
@@ -96,10 +96,14 @@ internal sealed class ExchangeFeed
         if(split){
             prices[2]=new("Price confidence","None","Rates disagree");
             prices[3]=new("Per unit","Check orders","Before gold");
-            string detail=independent?"References differ by "+Price(ratio)+"×.":
+            if(m.ForgeUnit is {} forge){
+                prices[0]=new("poe.ninja",Price(forge)+" Ex","Per unit");
+                prices[1]=b&&Apart(scout!.Ex)?Source("PoE2Scout",scout,false,true,now):Source("Sidekick",ninja,false,false,now);
+            }
+            string detail=m.ForgeUnit!=null?"The references disagree.":independent?"References differ by "+Price(ratio)+"×.":
                 m.Conflict?"Currency markets disagree within the same hour.":"The reference differs from hourly trades.";
             next=next with {Title="Check the exchange",Tone="gold",
-                Reason=detail+" Check live orders in your currency before selling."};
+                Reason=m.ForgeConflict?brief.Reason:detail+" Check live orders in your currency before selling."};
         }else if(unit==null&&(a||b||m.Lineage)){
             var close=a&&b&&ratio<=1.20m;
             prices[2]=new("Price confidence",close?"Low":"None",close?"References only":"Thin evidence");

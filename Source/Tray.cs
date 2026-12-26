@@ -56,6 +56,10 @@ internal sealed partial class Desk
             Add("Open "+Release.App,()=>Reveal());
             Add("Settings and shortcuts",()=>Reveal(true));
             if(linked)updateItem=Add(UpdateCaption,()=>_=CheckPair());
+            if(linked&&!preview&&PublisherBridge.Enabled){
+                var publisher=Add(PublisherBridge.Caption,PublisherBridge.Review);
+                trayMenu.Opening+=(_,_)=>publisher.Text=PublisherBridge.Caption;
+            }
             trayMenu.Items.Add(new Forms.ToolStripSeparator());
             exitItem=Add("Exit Facet",()=>RequestExit());
             tray=new Forms.NotifyIcon{Icon=trayIcon,Text=Title,ContextMenuStrip=trayMenu};

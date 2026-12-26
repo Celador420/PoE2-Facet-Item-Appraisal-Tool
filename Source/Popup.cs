@@ -22,7 +22,7 @@ internal sealed class Preferences
         _=>"Ctrl + C checks a normal copy. Ctrl + Alt + C still works for extra tier and hybrid details."
     };
     public bool Market{get;set;}=true;
-    public bool CheckOnStart{get;set;}
+    public bool CheckOnStart{get;set;}=true;
     public int Position{get;set;}=0;
     public int Seconds{get;set;}=6;
     public bool FocusOnly{get;set;}
@@ -67,7 +67,16 @@ internal static partial class Cards
             (compact?"Price conf.":"Price confidence",price.Confidence,price.Confidence=="None"?price.Disputed?"Rates disagree":a.Item.Unidentified?"Unidentified":a.Item.Gear&&!a.Item.Unique?"Needs listings":price.Lines.Count>0?"Insufficient data":"No recent match":price.Reference?"Listings only":price.Basis=="Manual prices"?"Your matches":"Hourly trades",price.Confidence=="Low"?Gold:Muted),
             (price.Reference?"Value · ref":"Value",price.Value,price.Reference?"Name + base only":price.Ex==null?a.Item.Family is "Currency" or "Augment"?"Check exchange":"Check listings":price.Basis,price.Ex==null?Muted:Ink)
         };
-        if(price.Disputed&&price.Rates.Length>=2){
+        if(price.ForgeAt>0){
+            metrics[0]=("Unit estimate",price.Unit!,"poe.ninja",Ink);
+            metrics[1]=("Stack",a.Item.Stack.ToString("N0",Inv),"Forgemarks",Ink);
+            metrics[2]=("Price confidence","Low","Reference only",Gold);
+            metrics[3]=("Stack estimate",price.Value,"Before gold",Ink);
+        }else if(price.ForgeConflictEx is {} forge&&price.Rates.FirstOrDefault() is {} scout){
+            metrics[0]=("poe.ninja",Quote.Amount(forge)+" Ex","Estimate each",Gold);
+            metrics[1]=("PoE2Scout",Quote.Amount(scout.Ex)+" Ex","Hourly average",Gold);
+            metrics[3]=("Per unit","Check orders","Before gold",Gold);
+        }else if(price.Disputed&&price.Rates.Length>=2){
             for(int k=0;k<2;k++){
                 var row=price.Rates[k];
                 metrics[k]=(row.Currency+" market",Quote.Amount(row.Ex)+" Ex",$"{row.Count:N0} traded",Gold);
@@ -138,7 +147,7 @@ internal static partial class Cards
         var name=Txt(i.Identity,18,RarityColor(i),true);
         var head=Cols((35,Gem(27)),(-1,Stack(name,Txt(Kind(i),12.5,Muted))),(0,Small(sample?"Sample":"Facet",Dim)));
         var metrics=Metrics(a,true);metrics.Margin=M(0,12,0,9);
-        string info=a.Price.Reference?"General asking price only · check this roll":a.Fit.Count>1?Join(a.Fit.Detail,a.RollHint):a.Price.Ex!=null?Join(a.Price.Basis,a.Item.Family is "Currency" or "Augment"?"Hourly history":null):i.Unidentified?"Details in Facet":Join(a.RollHint,a.SynergyHint);
+        string info=a.Price.ForgeAt>0?"poe.ninja estimate · check live orders":a.Price.Reference?"General asking price only · check this roll":a.Fit.Count>1?Join(a.Fit.Detail,a.RollHint):a.Price.Ex!=null?Join(a.Price.Basis,a.Item.Family is "Currency" or "Augment"?"Hourly history":null):i.Unidentified?"Details in Facet":Join(a.RollHint,a.SynergyHint);
         var bottom=Txt(warning??info,12,warning!=null?Gold:Muted,false,false,M(2,9));
         var b=Box(Stack(head,metrics,VerdictRow(a,true),bottom),Bg,12,M(14,12,14,12),null,Stroke);
         b.Width=482;return b;

@@ -16,6 +16,10 @@ internal sealed class ClickRenderer(IServiceProvider services): Renderer(service
     protected override Task UpdateDisplayAsync(in RenderBatch batch)=>Task.CompletedTask;
     protected override void HandleException(Exception error)=>throw new InvalidOperationException("Razor test error",error);
     private int id;
+    public Task OpenUnknown(UniqueHeader header){
+        id=AssignRootComponentId(InstantiateComponent(typeof(ManualUnique)));
+        return RenderRootComponentAsync(id,ParameterView.FromDictionary(new Dictionary<string,object?>{{"Identity",header}}));
+    }
     public Task OpenRitual(Brief brief){
         id=AssignRootComponentId(InstantiateComponent(typeof(RitualPanel)));
         return RenderRootComponentAsync(id,ParameterView.FromDictionary(new Dictionary<string,object?>{{"ItemBrief",brief}}));

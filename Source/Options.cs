@@ -78,13 +78,18 @@ internal sealed partial class Desk
         actions.Margin=M(0,3,0,20);actions.AddTo(p);
         if(linked){
             Small("Updates for both apps",Mint,M(0,4,0,6)).AddTo(p);
-            Choice("Check GitHub on launch","Show a notice in the tray menu for a new tested pair. You choose when to download and restart.",["Off","On"],prefs.CheckOnStart?1:0,k=>prefs.CheckOnStart=k==1);
+            Choice("Check GitHub on launch","Check quietly for a tested pair. You choose when to download and restart. You can always check manually.",["Off","On"],prefs.CheckOnStart?1:0,k=>prefs.CheckOnStart=k==1);
             var check=Btn(UpdateCaption,()=>_=CheckPair(),Raised,Ink);
             check.IsEnabled=!checkingUpdate&&!preview;
             check.HorizontalAlignment=HorizontalAlignment.Left;
             check.AddTo(p);
             updateText=Txt(updateStatus??"One download updates Facet and its paired Sidekick.",13,Muted,false,true,M(0,6,0,14));
             updateText.AddTo(p);
+            if(!preview&&PublisherBridge.Enabled){
+                var review=Btn(PublisherBridge.Caption,PublisherBridge.Review,Raised,Ink);
+                review.HorizontalAlignment=HorizontalAlignment.Left;
+                review.AddTo(p);
+            }
         }
         Small("Market references   /   "+Settings.League,Muted,M(0,0,0,8)).AddTo(p);
         Choice("Public price data","PoE2Scout and poe.ninja prices, plus the game version from ExileData. No item uploads. Offline ignores cached prices.",["Offline","On"],prefs.Market?1:0,k=>{
@@ -104,7 +109,7 @@ internal sealed partial class Desk
         Small("Built-in catalogue",Mint,M(0,10,0,6)).AddTo(p);
         AddLine(p,$"Active offline  ·  {book.Bases.Count:N0} base tables  ·  {book.Rules.Length} additional pair rules  ·  {book.Jewels.Count} special jewels",Ink);
         AddLine(p,"Checks run on each supported item. An unidentified drop still needs identifying. Prices require separate evidence.");
-        AddLine(p,"Facet 0.9.0  ·  PoE 2 "+catalogue.Build+"  ·  PoB "+catalogue.Version+"  ·  Unofficial personal tool. Not affiliated with or endorsed by Grinding Gear Games.",Dim);
+        AddLine(p,"Facet 0.9.1  ·  PoE 2 "+catalogue.Build+"  ·  PoB "+catalogue.Version+"  ·  Unofficial personal tool. Not affiliated with or endorsed by Grinding Gear Games.",Dim);
         var content=Scroll(Box(p,Bg,0,M(24,22,22,22)));
         content.Tag="Preferences";
         center.Content=content;

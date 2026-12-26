@@ -7,14 +7,11 @@ $ErrorActionPreference='Stop'
 $root=(Get-Item (Join-Path $PSScriptRoot '../..')).FullName
 $workdir=Get-Item -LiteralPath $Work
 $prior=Get-Item -LiteralPath $Previous
-$version=switch((Get-FileHash $prior.FullName).Hash){
-    '31ecc83fb9ba891c30f45f900b6777321babd82b0aebd9d1a33090f23463e0d0' {'0.5.0'}
-    'e9979c55ea5948abf6b91f1f49c0f3e1dd9729949d99ee8fee697a1079d490aa' {'0.5.1'}
-    '531fbb831a5be3c636cd4cb04967b10b53554da5fde59fdb69f4533c82ee25fd' {'0.6.0'}
-    '62a6c73cdd6057b7e54faf2c8ab2899be2365885b148229cc48334e03236acc5' {'0.6.1'}
-    'ab22ff25e2696c022ce67a87ddeb2acb55d8511d9a3e9c30c406aab2f2107ffd' {'0.7.0'}
-    'f75648d71681ef6cd9ee4eadbbdb44c10a6341cea273d8a24fc2c89ac0faf59e' {'0.8.0'}
-    default {throw 'Expected an original Windows v0.5.0, v0.5.1, v0.6.0, v0.6.1, v0.7.0 or v0.8.0 ZIP'}
+# Exactly one previous release. The publisher stages new values for each candidate.
+$version='0.9.0'
+$expectedPrevious='073ba6f6c7f902c5b71808eb2204d364214dbfb6de1723b299cf3e2223e3bffd'
+if((Get-FileHash -LiteralPath $prior.FullName -Algorithm SHA256).Hash -ne $expectedPrevious){
+    throw "Expected the verified Windows ZIP for Facet $version"
 }
 $base=[IO.Path]::GetFullPath($Scratch)
 if((Test-Path -LiteralPath $base) -or $base.Length -gt 70 -or $base.StartsWith('\\')){throw 'Use a short, fresh local output path'}
@@ -112,28 +109,40 @@ if(@(Get-ChildItem -LiteralPath $old -File -Recurse -Force).Count -ne $earlier.C
 Write-Host "Mid-update failure restored all $($earlier.Count) original files"
 [IO.File]::Move("$old/simulate-error","$base/simulation-complete")
 $shortcutHash=(Get-FileHash -LiteralPath $link).Hash
-if($version -eq '0.8.0'){
-    # Reproduce a process interruption after one atomic replacement and
-    # before the inventory was replaced, then exercise the in-app handoff.
-    $relative='Files/Facet/Data/catalogue.json'
-    $step=Join-Path $base 'partial.json'
-    Copy-Item -LiteralPath (Join-Path $target $relative) -Destination $step
-    [IO.File]::Replace($step,(Join-Path $old $relative),"$base/earlier-catalogue.json")
-    $handoff=Join-Path $old 'Files/Local/Updates'
-    [void][IO.Directory]::CreateDirectory($handoff)
-    $auto=Join-Path $handoff 'TestSetup.exe'
-    Copy-Item -LiteralPath $installer -Destination $auto
-    $digest=(Get-FileHash -LiteralPath $auto).Hash
-    if($digest -ne (Get-FileHash -LiteralPath $installer).Hash){throw 'Wrong test updater'}
-    $ticket=[guid]::NewGuid().ToString('N')
-    $marker=Join-Path $handoff "apply-$ticket.txt"
-    [IO.File]::WriteAllText($marker,$digest)
-    $proc=Start-Process -FilePath $auto -ArgumentList '--qa-pair',$ticket -Wait -PassThru -WindowStyle Hidden
-    if($proc.ExitCode -or (Test-Path -LiteralPath $marker)){throw "Paired restart failed. $(Get-Content "$handoff/failure.txt" -Raw -ErrorAction SilentlyContinue)"}
-    Write-Host 'Resumed a partially applied upgrade through a verified single-use request. Progress and verification completed.'
-}else{
-    Invoke-SetupTrial 'Upgrade'
+# Reproduce a process interruption after one atomic replacement and
+# before the inventory was replaced, then exercise the in-app handoff.
+$relative='Files/Facet/Facet.dll'
+if((Get-FileHash -LiteralPath (Join-Path $old $relative)).Hash -eq (Get-FileHash -LiteralPath (Join-Path $target $relative)).Hash){
+    throw 'The partial update must change a real program file.'
 }
+$step=Join-Path $base 'partial.dll'
+Copy-Item -LiteralPath (Join-Path $target $relative) -Destination $step
+[IO.File]::Replace($step,(Join-Path $old $relative),"$base/earlier-facet.dll")
+$handoff=Join-Path $old 'Files/Local/Updates'
+[void][IO.Directory]::CreateDirectory($handoff)
+$auto=Join-Path $handoff 'TestSetup.exe'
+Copy-Item -LiteralPath $installer -Destination $auto
+$digest=(Get-FileHash -LiteralPath $auto).Hash
+if($digest -ne (Get-FileHash -LiteralPath $installer).Hash){throw 'Wrong test updater'}
+$ticket=[guid]::NewGuid().ToString('N')
+$marker=Join-Path $handoff "apply-$ticket.txt"
+[IO.File]::WriteAllText($marker,$digest)
+$proc=Start-Process -FilePath $auto -ArgumentList '--qa-pair',$ticket -Wait -PassThru -WindowStyle Hidden
+if($proc.ExitCode -or (Test-Path -LiteralPath $marker)){throw "Paired restart failed. $(Get-Content "$handoff/failure.txt" -Raw -ErrorAction SilentlyContinue)"}
+Write-Host 'Resumed a partially applied upgrade through a verified single-use request. Progress and verification completed.'
+# Check a replay and a newly authorized same-version restart separately.
+foreach($repeat in @($false,$true)){
+    $why=if($repeat){'Already updated.'}else{'Invalid package.'}
+    if($repeat){
+        $ticket=[guid]::NewGuid().ToString('N')
+        $marker=Join-Path $handoff "apply-$ticket.txt"
+        [IO.File]::WriteAllText($marker,$digest)
+    }
+    $proc=Start-Process -FilePath $auto -ArgumentList '--qa-pair',$ticket -Wait -PassThru -WindowStyle Hidden
+    $errorText=[IO.File]::ReadAllText("$handoff/failure.txt")
+    if(!$proc.ExitCode -or (Test-Path -LiteralPath $marker) -or !$errorText.Contains($why)){throw "Unexpected repeat response. $errorText"}
+}
+Write-Host 'Used ticket refused. Already completed pair refused with a new ticket.'
 Confirm-SetupTree $old $manifest.entries
 Confirm-PrivateFixtures $old $private
 if((Get-FileHash -LiteralPath $link).Hash -ne $shortcutHash){throw 'Unrelated shortcut replaced'}

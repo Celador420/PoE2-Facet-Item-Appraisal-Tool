@@ -55,7 +55,12 @@ internal static partial class Check {
             return component.ToHtmlString();
         });
     }
+    static string[]? catalogueArgs;
     static async Task Main(string[] args){
+        if(args is ["--stock-uniques",_] or ["--verify-uniques",_] or ["--unique-checks"]){
+            catalogueArgs=args;
+            Environment.SetEnvironmentVariable(Wire.Variable,Wire.Session(Guid.NewGuid()));
+        }
         if(args is ["--coin"]){
             coin=true;
             Environment.SetEnvironmentVariable(Wire.Variable,Wire.Session(Guid.NewGuid()));
@@ -146,6 +151,7 @@ internal static partial class Check {
         registry.AddSingleton<Microsoft.JSInterop.IJSRuntime,OfflineUi>();
         registry.AddSidekickGameParser().AddSidekickGameProviders().AddSidekickItems();
         using var services=registry.BuildServiceProvider();
+        if(catalogueArgs!=null){await Catalogue(services,catalogueArgs);return;}
         if(coin){await Coin(services);return;}
         if(replay){await Replay(services);return;}
         var setup=services.GetRequiredService<IOptions<SidekickConfiguration>>().Value;

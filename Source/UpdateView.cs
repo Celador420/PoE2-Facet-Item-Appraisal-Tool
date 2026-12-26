@@ -26,11 +26,14 @@ internal sealed partial class Desk
         UpdateMessage(info);
         try{
             var cancel=lifetime.Token;
+            // A registered maintainer may prepare a candidate independently of the player check.
+            if(PublisherBridge.Enabled)
+                _=Task.Run(()=>PublisherBridge.Run(startup?PublisherBridge.Mode.Startup:PublisherBridge.Mode.Manual),cancel);
             var release=await PairUpdater.Check(cancel);
             if(closed||sessionEnding||exiting)return;
             offered=release;
             if(release==null){
-                info="Both apps are current for this installation. "+Release.Pair;
+                info="No newer approved pair is available. "+Release.Pair;
                 if(!startup)MessageBox.Show(info,"Facet updates",MessageBoxButton.OK,MessageBoxImage.Information);
                 return;
             }

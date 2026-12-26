@@ -44,7 +44,7 @@ def setup(w):
         if p.suffix in ('.cs','.json'):stage(p.relative_to(app))
     for p in ('Research/scout-pairs.json','Research/scout-pairs-epoch.txt','Research/Scout-sixhours.json','Research/observed-ranges.json','Verification/Version-at-publish.json','Research/side-tree.json'):
         stage(p)
-    for file in ('Build/Generator/Generator.csproj','Build/Module.csproj.template','Build/stage.py','Verification/Upstream.json','Tests/Facet.Link.Tests.csproj','NuGet.Config'):
+    for file in ('Build/Generator/Generator.csproj','Build/Module.csproj.template','Plugin/UniqueSupplement.json','Build/stage.py','Verification/Upstream.json','Tests/Facet.Link.Tests.csproj','NuGet.Config'):
         stage('Sidekick add-on/'+file)
     copy(link/'NuGet.Config',w/'NuGet.Config')
     for d,glob in [('Tests','*.cs'),('Plugin','*.cs'),('Plugin','*.razor')]:

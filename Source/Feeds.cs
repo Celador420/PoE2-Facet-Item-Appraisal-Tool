@@ -4,7 +4,7 @@ internal sealed partial class Market
 {
     // Fixed public aggregates only. There are no free-form URLs and no item or account data.
     static HashSet<string> Allowed=>[
-      VersionUrl,
+      VersionUrl,ForgeUrl,
       "https://api.poe2scout.com/poe2/Leagues", Scout+"ExchangeSnapshot",Scout+"SnapshotPairs",
       ..Categories.Select(c=>Ninja+c),
       ..ScoutCategories.SelectMany(c=>Enumerable.Range(1,6).Select(p=>Scout+"Uniques/ByCategory?category="+c+"&perPage=100&dataPoints=8&frequencyHours=6"+(p>1?"&page="+p:"")))];
@@ -87,7 +87,7 @@ internal sealed partial class Market
         try{
             var todo=Names.Where(n=>{
                 var s=Current(Now).FirstOrDefault(x=>x.Source==n);
-                if(s!=null&&(!n.StartsWith("Scout-")||s.Rows.Any(x=>x.ObservedAt>0))&&(n!="Exchange"||s.Rows.All(x=>x.Pairs!=null))&&Now-s.At<(n=="Exchange"?7350:n.StartsWith("Scout-")?21600:7200))return false;
+                if(s!=null&&(!n.StartsWith("Scout-")||s.Rows.Any(x=>x.ObservedAt>0))&&(n!="Exchange"||s.Rows.All(x=>x.Pairs!=null))&&Now-s.At<(n==ForgeSource?3600:n=="Exchange"?7350:n.StartsWith("Scout-")?21600:7200))return false;
                 string file=Path.Combine(dir,n+".attempt");
                 return !File.Exists(file)||DateTime.UtcNow-File.GetLastWriteTimeUtc(file)>TimeSpan.FromMinutes(15);
             }).ToArray();
@@ -106,7 +106,7 @@ internal sealed partial class Market
                     cancel.ThrowIfCancellationRequested();
                     try{
                         Settings.AtomicWrite(Path.Combine(dir,n+".attempt"),Now.ToString());
-                        var s=n=="Exchange"?await Exchange(cancel):n.StartsWith("Ninja-")?await NinjaBatch(n[6..],cancel):await ScoutBatch(n[6..],cancel);
+                        var s=n=="Exchange"?await Exchange(cancel):n==ForgeSource?await Forgemarks(cancel):n.StartsWith("Ninja-")?await NinjaBatch(n[6..],cancel):await ScoutBatch(n[6..],cancel);
                         Put(s);
                         Message?.Invoke($"{n} · {s.Rows.Count} rows · {Age(s.At,Now)}");
                     }catch(Exception e) when(e is not OperationCanceledException){

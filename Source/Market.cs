@@ -1,11 +1,11 @@
 using System.Diagnostics;
 namespace Facet;
 internal sealed record PairPrice(string Currency,int Count,double Native,double Ex);
-internal sealed record Observation(string Key,double Ex,int Count,bool? Chanceable=null,string[]? Properties=null,PairPrice[]? Pairs=null,long ObservedAt=0);
+internal sealed record Observation(string Key,double Ex,int Count,bool? Chanceable=null,string[]? Properties=null,PairPrice[]? Pairs=null,long ObservedAt=0,ForgeRate? Forge=null);
 internal sealed record Snapshot(string League,string Source,long At,List<Observation> Rows)
 {
     internal bool LiveRow(Observation x,long now)=>!Source.StartsWith("Scout-")||x.ObservedAt>0&&x.ObservedAt<=At&&x.ObservedAt<=now&&now-x.ObservedAt<86400;
-    internal bool Fresh(long now)=>League==Settings.League&&At>0&&At<=now&&now-At<(Source=="Exchange"?10800:Source.StartsWith("Ninja-")?18000:32400);
+    internal bool Fresh(long now)=>League==Settings.League&&At>0&&At<=now&&now-At<(Source=="Exchange"?10800:Source==Market.ForgeSource?Market.ForgeLifetime:Source.StartsWith("Ninja-")?18000:32400);
 }
 internal sealed partial class Market
 {
@@ -13,7 +13,7 @@ internal sealed partial class Market
     internal const string Ninja="https://poe.ninja/poe2/api/economy/stash/current/item/overview?league=Conquerors%20of%20Wraeclast&type=Unique";
     static readonly string[] Categories=["Accessories","Weapons","Armours","Jewels","Flasks","Charms"];
     static readonly string[] ScoutCategories=["accessory","weapon","armour","jewel","flask"];
-    internal static readonly string[] Names=["Exchange",..Categories.Select(k=>"Ninja-"+k),..ScoutCategories.Select(k=>"Scout-"+k)];
+    internal static readonly string[] Names=["Exchange",ForgeSource,..Categories.Select(k=>"Ninja-"+k),..ScoutCategories.Select(k=>"Scout-"+k)];
     internal static long Now=>DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     private readonly Dictionary<string,Snapshot> snapshots=new();
     private readonly object gate=new();
@@ -34,9 +34,10 @@ internal sealed partial class Market
             }catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException){}
         }
     }
-    static bool Ok(Observation r)=>r!=null&&!string.IsNullOrWhiteSpace(r.Key)&&r.Key.Length<230&&r.Count>0&&double.IsFinite(r.Ex)&&r.Ex>0&&r.Ex<1e10&&(r.Pairs==null||r.Pairs is {Length:>0 and <=3}&&r.Pairs.All(p=>p!=null&&p.Currency is "Ex" or "Chaos" or "Div"&&p.Count>0&&p.Native>0&&p.Native<1e10&&p.Ex>0&&p.Ex<1e10));
+    static bool Ok(Observation r)=>r!=null&&!string.IsNullOrWhiteSpace(r.Key)&&r.Key.Length<230&&(r.Forge!=null?ValidForge(r):r.Count>0)&&double.IsFinite(r.Ex)&&r.Ex>0&&r.Ex<1e10&&(r.Pairs==null||r.Pairs is {Length:>0 and <=3}&&r.Pairs.All(p=>p!=null&&p.Currency is "Ex" or "Chaos" or "Div"&&p.Count>0&&p.Native>0&&p.Native<1e10&&p.Ex>0&&p.Ex<1e10));
     internal void Put(Snapshot s,bool save=true){
-        if(!Names.Contains(s.Source)||!s.Fresh(Now)||s.Rows.Count==0||!s.Rows.All(Ok))return;
+        if(!Names.Contains(s.Source)||!s.Fresh(Now)||s.Rows.Count==0||!s.Rows.All(Ok)||
+           s.Rows.Any(x=>(x.Forge!=null)!=(s.Source==ForgeSource)))return;
         if(save)Settings.AtomicWrite(Path.Combine(dir,s.Source+".json"),JsonSerializer.Serialize(s));
         lock(gate)snapshots[s.Source]=s;
     }
@@ -55,8 +56,10 @@ internal sealed partial class Market
         if(leagueRetired)return "League inactive · prices paused";
         long now=Now;
         var snaps=Current(now);var runes=snaps.FirstOrDefault(x=>x.Source=="Exchange");
-        int uniques=snaps.Where(x=>x.Source!="Exchange").SelectMany(x=>x.Rows.Where(r=>x.LiveRow(r,now))).Select(x=>x.Key).Distinct().Count();
-        return Join(runes!=null?"Exchange "+Age(runes.At,now):"Exchange offline",uniques>0?uniques+" unique entries":"Unique prices offline");
+        int uniques=snaps.Where(x=>x.Source!="Exchange"&&x.Source!=ForgeSource).SelectMany(x=>x.Rows.Where(r=>x.LiveRow(r,now))).Select(x=>x.Key).Distinct().Count();
+        var forge=snaps.FirstOrDefault(x=>x.Source==ForgeSource);
+        return Join(runes!=null?"Exchange "+Age(runes.At,now):"Exchange offline",
+            forge!=null?"Forgemarks "+Age(forge.At,now):null,uniques>0?uniques+" unique entries":"Unique prices offline");
     }
     public static string Age(long at,long now){
         long age=Max(0,now-at);

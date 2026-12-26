@@ -33,12 +33,13 @@ internal static partial class Cards
         var basis=BasisFor(r);
         var brief=new Brief(r.Item.Identity,Kind(r.Item),r.Title,r.Reason,tone,stats,metrics,filters??[],warning,link?.Properties.ToArray(),basis,link?.Totals.ToArray(),
             Gear:ReviewInfo(r),
-            ExchangeEx:r.Item.Family is "Currency" or "Augment" && !r.Price.Disputed &&
+            ExchangeEx:r.Item.Family is "Currency" or "Augment" && !r.Price.Disputed && r.Price.ForgeAt==0 &&
                 r.Price.Ex is >0 and <=1_000_000_000 ? (decimal)r.Price.Ex.Value : null,
             Units:Max(1,r.Item.Stack),
             Market:r.Item.Family is "Currency" or "Augment"?new ExchangeInfo(Settings.League,r.Price.Hour,
                 r.Price.Rates.Select(p=>new ExchangeRate(p.Currency,p.Count,p.Native,p.Ex)).ToArray(),
-                r.Price.Disputed,r.Item.Rarity=="Gem"):null);
+                r.Price.Disputed,r.Item.Rarity=="Gem",
+                r.Price.ForgeAt>0&&r.Price.Ex is double estimate?(decimal)(estimate/Max(1,r.Item.Stack)):null,r.Price.ForgeConflictEx.HasValue):null);
         return basis is {Limit:null}&&r.Item is {Rarity:"Rare",Advanced:true,Jewel:false}
             ?GearComparison.Select(r,brief):brief;
     }

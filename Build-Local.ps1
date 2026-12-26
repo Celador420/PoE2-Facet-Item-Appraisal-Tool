@@ -4,7 +4,8 @@
 param(
     [Parameter(Mandatory)][string]$Kit,
     [Parameter(Mandatory)][string]$Output,
-    [switch]$Portable
+    [switch]$Portable,
+    [string]$CatalogueProbe
 )
 $ErrorActionPreference='Stop'
 $root=(Get-Item -LiteralPath $PSScriptRoot).FullName
@@ -42,7 +43,7 @@ foreach($entry in $inputs.GetEnumerator()){Copy-BuildMember $kitRoot $entry.Key 
 $guide=Join-Path $work 'Data/Guide.html'
 $partner=Get-Content -LiteralPath (Join-Path $root 'Sidekick add-on/Verification/Publisher.json') -Raw |ConvertFrom-Json
 $partnerVersion=($partner.release -split '/v')[-1]
-$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.9.0').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
+$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.9.1').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
 $guideText=$guideText.Replace("See the listings","Choose your filters")
 $guideText=$guideText.Replace("<p>Start here. Hover a drop and press the keys once. Facet chooses the useful combination, then Sidekick searches. You can inspect the filters on the left and the offers below the card.</p>","<p>Read the local assessment. Modifiers start unchecked. Choose any filters you want and click <b>Search</b> for listings. Opening the editor, changing items and resetting filters never start a trade search.</p>")
 $guideText=$guideText.Replace("Practice example · Fulgent Vessel","Example after Search · Fulgent Vessel")
@@ -54,7 +55,7 @@ $guideText=$guideText.Replace("use Ctrl + D to inspect the results and filters."
 $guideText=$guideText.Replace("Facet pauses automatic comparisons when it flags a version mismatch.","With a version mismatch only independently verified advanced copies can receive a limited comparison.")
 $guideText=$guideText.Replace("Both paired shortcuts can send search criteria through Sidekick.","The quick card can send comparison filters through Sidekick. The full editor sends your criteria when you press Search.")
 $guideText=$guideText.Replace("<details><summary>How reliable is the price?</summary>","<details><summary>Compare Ritual rewards</summary><p>Press Ctrl+D and open Ritual · Compare rewards. Enter the Tribute cost and check the whole reward’s Ex total. Use Compare to keep it on the list while you check another reward. Higher Ex per 100 Tribute means more estimated value for the same cost. The list is temporary. It ignores gold, deferrals and time to sell.</p></details><details><summary>How reliable is the price?</summary>")
-$guideText=$guideText.Replace("<details><summary>How strong are the rolls?</summary>","<details><summary>What changed in Facet 0.9.0?</summary><p>For a strong melee glove combination, try <b>Compare all gloves</b>. This clears the base, item level and defence minimums. Add damage, evasion or accuracy individually. Use Undo to restore the old query. A warning about underselling identifies a combination worth comparing. Test a higher price and lower it gradually if time allows.</p><p>For exchange items, compare historical trade volumes separately from listing counts. A conflicting price or weak Lineage reference needs a live check. Enter an Ex total manually in Ritual if needed. Legacy jewellery uses the range on the copied item.</p><p>Right-click the tray diamond and choose <b>Check for updates</b>. The optional startup check only updates the tray and settings. Facet verifies both download checksums and asks when to restart. Both apps update together.</p></details><details><summary>How strong are the rolls?</summary>")
+$guideText=$guideText.Replace("<details><summary>How strong are the rolls?</summary>","<details><summary>Comparisons and updates</summary><p>For a strong melee glove combination, try <b>Compare all gloves</b>. This clears the base, item level and defence minimums. Add damage, evasion or accuracy individually. Use Undo to restore the old query. A warning about underselling identifies a combination worth comparing. Test a higher price and lower it gradually if time allows.</p><p>For exchange items, compare historical trade volumes separately from listing counts. A conflicting price or weak Lineage reference needs a live check. Enter an Ex total manually in Ritual if needed. Legacy jewellery uses the range on the copied item.</p><p>Right-click the tray diamond and choose <b>Check for updates</b>. Startup checks are quiet. You can switch off Check GitHub on launch in Settings. Facet verifies both download checksums and asks when to restart. Both apps update together.</p></details><details><summary>How strong are the rolls?</summary>")
 if(!$guideText.Contains("The full editor waits for Search.") -or $guideText.Contains("then Sidekick searches.")){throw "Verify manual search instructions"}
 [IO.File]::WriteAllText($guide,$guideText.Replace('<h2>Hover an item. Pick one shortcut.</h2>','<h2>Hover an item. Pick one shortcut.</h2><p>In the tray shortcut editor, click a binding and press Mouse 4 or Mouse 5 over it, then Apply. Use a button with no game action. You can also map a spare mouse button to one chosen keyboard shortcut instead. Use just one method.</p>'))
 foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tests')){
@@ -64,7 +65,7 @@ foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tes
 }
 foreach($file in @('Data\Facet.ico','Build\Test-Installed.ps1','Build\uninstaller.py','Build\Uninstall\Remove.cs',
     'Sidekick add-on\NuGet.Config','Sidekick add-on\Verification\Publisher.json','Sidekick add-on\Verification\Upstream.json',
-    'Sidekick add-on\Build\Generator\Generator.csproj','Sidekick add-on\Build\Module.csproj.template',
+    'Sidekick add-on\Build\Generator\Generator.csproj','Sidekick add-on\Build\Module.csproj.template','Sidekick add-on\Plugin\UniqueSupplement.json',
     'Sidekick add-on\Build\stage.py','Sidekick add-on\Build\package.py','Sidekick add-on\Build\vendor.py')){Copy-BuildMember $root $file}
 foreach($dir in @('Verification\Screens','Sidekick add-on\Verification\Preview')){[void][IO.Directory]::CreateDirectory((Join-Path $work $dir))}
 if($Portable){
@@ -115,6 +116,17 @@ try {
     $options=@('-c','Release','--nologo','-v:q','-nodeReuse:false','-p:UseSharedCompilation=false','-p:DebugType=none','-p:DebugSymbols=false')
     & $sdk build 'Sidekick add-on/Tests/Facet.Link.Tests.csproj' @options
     Assert-BuildStep 'Sidekick module and tests'
+    Push-Location $add
+    try {
+        if($CatalogueProbe){
+            if($Portable){throw 'Run the native catalogue scan separately from packaging.'}
+            & $sdk 'Tests/bin/Release/net10.0/Facet.Link.Tests.dll' --stock-uniques $CatalogueProbe
+            Assert-BuildStep 'native unique catalogue scan'
+            return
+        }
+        & $sdk 'Tests/bin/Release/net10.0/Facet.Link.Tests.dll' --unique-checks
+        Assert-BuildStep 'exact unique trade filters'
+    } finally { Pop-Location }
     $env:DOTNET_ROOT=Split-Path -LiteralPath $dotnet
     $env:DOTNET_ROOT_X64=$env:DOTNET_ROOT
     & $dotnet restore 'Tests/Tests.csproj' --configfile 'Sidekick add-on/NuGet.Config' --nologo -v:q

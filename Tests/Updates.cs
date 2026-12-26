@@ -48,7 +48,29 @@ internal static partial class QA {
                 Check(!Directory.EnumerateFiles(scratch).Any(),"No partial update left after "+issue);
             }
         }
-        Check(!new Preferences().CheckOnStart,"Startup checks are opt in");
+        Check(new Preferences().CheckOnStart&&Preferences.Decode("{}").CheckOnStart,"Default and legacy preferences check quietly");
+        Check(!Preferences.Decode("{\"CheckOnStart\":false}").CheckOnStart,"Saved opt out survives an upgrade");
+        Check(Preferences.Decode("{\"CheckOnStart\":true}").CheckOnStart,"Saved opt in survives an upgrade");
+        Check(!Preferences.Decode(JsonSerializer.Serialize(new Preferences{CheckOnStart=false})).CheckOnStart,"Off survives restart");
+        const string proof="Facet.Publisher.1";
+        byte[] Seal(PublisherBridge.Enrollment value)=>System.Security.Cryptography.ProtectedData.Protect(
+            JsonSerializer.SerializeToUtf8Bytes(value),System.Text.Encoding.UTF8.GetBytes(proof),
+            System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        var hash=new string('A',64);
+        var enrolled=new PublisherBridge.Enrollment(@"D:\Example\Files\Facet",@"C:\Tools\pythonw.exe",hash,hash,hash);
+        Check(PublisherBridge.Read(Seal(enrolled),enrolled.Home)==enrolled,"Enrolled account and app folder");
+        Check(PublisherBridge.Read(Seal(enrolled),@"D:\Copy\Files\Facet")==null,"Copy cannot start maintainer checks");
+        Check(PublisherBridge.Read(Seal(enrolled with {Python="python.exe"}),enrolled.Home)==null,"No path lookup for developer tools");
+        Check(PublisherBridge.Read(Seal(enrolled with {PackageHash=""}),enrolled.Home)==null,"Missing owner hash refused");
+        var fixture=Path.Combine(scratch,"publisher.bin");
+        File.WriteAllText(fixture,"dummy check");
+        try{
+            using var wrong=PublisherBridge.Lock(fixture,hash);
+            Check(false,"Changed tool accepted");
+        }catch(InvalidDataException){Check(true,"Changed maintainer tool refused");}
+        using(var validFile=PublisherBridge.Lock(fixture,Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(fixture)))))
+            Check(validFile.CanRead,"Hash verified before use");
+        File.Delete(fixture);
     }
     // Optional package test. Reads public metadata and a local publisher asset.
     // No invocation of the file, private installation or network transport.

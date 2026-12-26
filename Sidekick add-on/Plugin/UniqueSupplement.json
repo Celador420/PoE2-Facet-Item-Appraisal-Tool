@@ -1,0 +1,289 @@
+[
+  {
+    "Name": "Abyssus",
+    "Base": "Runemastered Goliath Greathelm",
+    "Class": "Helmets",
+    "Category": "armour",
+    "DetailsId": "abyssus-runemastered-goliath-greathelm"
+  },
+  {
+    "Name": "Aegis Aurora",
+    "Base": "Runemastered Deified Crest Shield",
+    "Class": "Shields",
+    "Category": "armour",
+    "DetailsId": "aegis-aurora-runemastered-deified-crest-shield"
+  },
+  {
+    "Name": "Agnar",
+    "Base": "Runemastered Vampiric Longsword",
+    "Class": "Two Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "agnar-runemastered-vampiric-longsword"
+  },
+  {
+    "Name": "Ancestral Arbalest",
+    "Base": "Runeforged Piercing Crossbow",
+    "Class": "Crossbows",
+    "Category": "weapon",
+    "DetailsId": "ancestral-arbalest-runeforged-piercing-crossbow"
+  },
+  {
+    "Name": "Bluetongue",
+    "Base": "Runeforged Shortsword",
+    "Class": "One Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "bluetongue-runeforged-shortsword"
+  },
+  {
+    "Name": "Caged Mammoth",
+    "Base": "Runemastered Titan Mitts",
+    "Class": "Gloves",
+    "Category": "armour",
+    "DetailsId": "caged-mammoth-runemastered-titan-mitts"
+  },
+  {
+    "Name": "Daresso's Defiance",
+    "Base": "Runemastered Gladiator Armour",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "daressos-defiance-runemastered-gladiator-armour"
+  },
+  {
+    "Name": "Dreamer's Benediction",
+    "Base": "Runemastered Spiral Wraps",
+    "Class": "Gloves",
+    "Category": "armour",
+    "DetailsId": "dreamers-benediction-runemastered-spiral-wraps"
+  },
+  {
+    "Name": "Duskblight",
+    "Base": "Runemastered Bold Sabatons",
+    "Class": "Boots",
+    "Category": "armour",
+    "DetailsId": "duskblight-runemastered-bold-sabatons"
+  },
+  {
+    "Name": "Edge of Confluence",
+    "Base": "Runeforged Arced Blade",
+    "Class": "Two Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "edge-of-confluence-runeforged-arced-blade"
+  },
+  {
+    "Name": "Gatecrasher",
+    "Base": "Runeforged Sturdy Crossbow",
+    "Class": "Crossbows",
+    "Category": "weapon",
+    "DetailsId": "gatecrasher-runeforged-sturdy-crossbow"
+  },
+  {
+    "Name": "Gatecrasher",
+    "Base": "Sturdy Crossbow",
+    "Class": "Crossbows",
+    "Category": "weapon",
+    "DetailsId": "gatecrasher-sturdy-crossbow"
+  },
+  {
+    "Name": "Goldshaper",
+    "Base": "Construct Hammer",
+    "Class": "One Hand Maces",
+    "Category": "weapon",
+    "DetailsId": "goldshaper-construct-hammer"
+  },
+  {
+    "Name": "Greentusk",
+    "Base": "Runeforged Sanctuary Sword",
+    "Class": "One Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "greentusk-runeforged-sanctuary-sword"
+  },
+  {
+    "Name": "Hiltless",
+    "Base": "Runeforged Arced Blade",
+    "Class": "Two Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "hiltless-runeforged-arced-blade"
+  },
+  {
+    "Name": "Horns of Brynden",
+    "Base": "Runemastered Rusted Greathelm",
+    "Class": "Helmets",
+    "Category": "armour",
+    "DetailsId": "horns-of-brynden-runemastered-rusted-greathelm"
+  },
+  {
+    "Name": "Kaom's Roots",
+    "Base": "Runemastered Monument Greaves",
+    "Class": "Boots",
+    "Category": "armour",
+    "DetailsId": "kaoms-roots-runemastered-monument-greaves"
+  },
+  {
+    "Name": "Nightwalker",
+    "Base": "Runemastered Frayed Shoes",
+    "Class": "Boots",
+    "Category": "armour",
+    "DetailsId": "nightwalker-runemastered-frayed-shoes"
+  },
+  {
+    "Name": "Pledge of Absolution",
+    "Base": "Runemastered Burnished Gauntlets",
+    "Class": "Gloves",
+    "Category": "armour",
+    "DetailsId": "pledge-of-absolution-runemastered-burnished-gauntlets"
+  },
+  {
+    "Name": "Pragmatism",
+    "Base": "Maji Platemail",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "pragmatism-maji-platemail"
+  },
+  {
+    "Name": "Pragmatism",
+    "Base": "Runemastered Maji Platemail",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "pragmatism-runemastered-maji-platemail"
+  },
+  {
+    "Name": "Redbeak",
+    "Base": "Runeforged Shortsword",
+    "Class": "One Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "redbeak-runeforged-shortsword"
+  },
+  {
+    "Name": "Seske's Spoon",
+    "Base": "Runeforged Crone Knife",
+    "Class": "Daggers",
+    "Category": "weapon",
+    "DetailsId": "seskes-spoon-runeforged-crone-knife"
+  },
+  {
+    "Name": "Seven-League Step",
+    "Base": "Runemastered Featherweight Boots",
+    "Class": "Boots",
+    "Category": "armour",
+    "DetailsId": "seven-league-step-runemastered-featherweight-boots"
+  },
+  {
+    "Name": "Shiversting",
+    "Base": "Runeforged Bastard Sword",
+    "Class": "Two Hand Swords",
+    "Category": "weapon",
+    "DetailsId": "shiversting-runeforged-bastard-sword"
+  },
+  {
+    "Name": "Sorrowshroud",
+    "Base": "Runemastered Ascetic Garb",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "sorrowshroud-runemastered-ascetic-garb"
+  },
+  {
+    "Name": "Stalwart Ode",
+    "Base": "Runemastered Laminate Buckler",
+    "Class": "Shields",
+    "Category": "armour",
+    "DetailsId": "stalwart-ode-runemastered-laminate-buckler"
+  },
+  {
+    "Name": "The Biting Gale",
+    "Base": "Runemastered Full Plate",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "the-biting-gale-runemastered-full-plate"
+  },
+  {
+    "Name": "The Celestial Brace",
+    "Base": "Runemastered Destroyer Mitts",
+    "Class": "Gloves",
+    "Category": "armour",
+    "DetailsId": "the-celestial-brace-runemastered-destroyer-mitts"
+  },
+  {
+    "Name": "The Fallen Formation",
+    "Base": "Runemastered Lamellar Mail",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "the-fallen-formation-runemastered-lamellar-mail"
+  },
+  {
+    "Name": "The Hallowed Monarch",
+    "Base": "Runemastered Lavish Crown",
+    "Class": "Helmets",
+    "Category": "armour",
+    "DetailsId": "the-hallowed-monarch-runemastered-lavish-crown"
+  },
+  {
+    "Name": "The Honoured Dead",
+    "Base": "Runemastered Closed Helm",
+    "Class": "Helmets",
+    "Category": "armour",
+    "DetailsId": "the-honoured-dead-runemastered-closed-helm"
+  },
+  {
+    "Name": "The Leviathan",
+    "Base": "Runemastered Chieftain Cuirass",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "the-leviathan-runemastered-chieftain-cuirass"
+  },
+  {
+    "Name": "The Wanderer",
+    "Base": "Runemastered Leather Vest",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "the-wanderer-runemastered-leather-vest"
+  },
+  {
+    "Name": "Torchoak Step",
+    "Base": "Runemastered Reefsteel Greaves",
+    "Class": "Boots",
+    "Category": "armour",
+    "DetailsId": "torchoak-step-runemastered-reefsteel-greaves"
+  },
+  {
+    "Name": "Viper's Pledge",
+    "Base": "Runeforged Bloodletting Dagger",
+    "Class": "Daggers",
+    "Category": "weapon",
+    "DetailsId": "vipers-pledge-runeforged-bloodletting-dagger"
+  },
+  {
+    "Name": "Vow of Naoma",
+    "Base": "Runemastered Wayfarer Jacket",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "vow-of-naoma-runemastered-wayfarer-jacket"
+  },
+  {
+    "Name": "Winter's Bite",
+    "Base": "Runeforged Glass Shank",
+    "Class": "Daggers",
+    "Category": "weapon",
+    "DetailsId": "winters-bite-runeforged-glass-shank"
+  },
+  {
+    "Name": "Zalatl's Ire",
+    "Base": "Condemned Talisman",
+    "Class": "Talismans",
+    "Category": "weapon",
+    "DetailsId": "zalatls-ire-condemned-talisman"
+  },
+  {
+    "Name": "Zerphi's Serape",
+    "Base": "Reckoner Jacket",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "zerphis-serape-reckoner-jacket"
+  },
+  {
+    "Name": "Zerphi's Serape",
+    "Base": "Runemastered Reckoner Jacket",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "zerphis-serape-runemastered-reckoner-jacket"
+  }
+]

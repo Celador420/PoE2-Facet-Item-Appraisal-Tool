@@ -1,0 +1,25 @@
+@using Sidekick.Game.Providers
+@using Sidekick.Common.Platform
+@inject IBrowserProvider Browser
+@inject LeagueProvider Leagues
+
+<section style="margin:24px auto;max-width:540px;padding:18px 20px;background:#252e39;border:1px solid #405266;border-radius:9px;color:#edf5fa">
+    <div style="font-weight:600;color:#79e1d4">◆ Facet &nbsp; · &nbsp; Check this unique manually</div>
+    <div style="margin-top:12px;font-size:18px;color:#ffce91;user-select:text">@Identity.Name</div>
+    <div style="color:#cfdeed;user-select:text">@Identity.Base &nbsp; · &nbsp; @Identity.Class</div>
+    <p style="margin:12px 0;line-height:1.45">Facet couldn’t verify an exact match. In Trade, enter the name above and check that the base matches before comparing prices.</p>
+    <button type="button" class="rounded-md px-3 py-2" style="background:#72dcca;color:#10202b;font-weight:600"
+            @onclick="OpenTrade">Open trade search ↗</button>
+</section>
+
+@code {
+    [Parameter,EditorRequired] public required UniqueHeader Identity {get;set;}
+    // The page is selected by the user's league. No item or filter goes in the address.
+    internal static Uri SearchPage(string? league){
+        const string root="https://pathofexile2.com/trade";
+        return new Uri(string.IsNullOrWhiteSpace(league)||league is "." or ".."||league.Length>128||
+            league.Any(char.IsControl)||league.Contains('/')||league.Contains('\\')?
+            root:root+"/search/poe2/"+Uri.EscapeDataString(league));
+    }
+    private void OpenTrade()=>Browser.OpenUri(SearchPage(Leagues.Current?.Id));
+}

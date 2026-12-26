@@ -104,6 +104,20 @@ if '--baseline' not in sys.argv:
     edit('ItemOverlay.razor','@using Sidekick.Apis.Poe.Trade.Clients','@using Sidekick.Apis.Poe.Trade.Clients\n@using Sidekick.Modules.Items.FacetLink')
     # Forward the local read for the optional button only. Filter state is keyed
     # on the parsed item, so completion and rerenders cannot replace user edits.
+    edit('ItemOverlay.razor','@inject ItemParser ItemParser','@inject IServiceProvider FacetProvider')
+    edit('ItemOverlay.razor','        Item = ItemParser.ParseItem(itemText);','''        var requested = ItemText;
+        var view = await PairedItems.Editor(FacetProvider, itemText);
+        if (requested != ItemText) return;
+        ManualIdentity = view.Manual;
+        Item = view.Parsed;''')
+    edit('ItemOverlay.razor','    private Item? Item { get; set; }','''    private Item? Item { get; set; }
+    private UniqueHeader? ManualIdentity { get; set; }''')
+    edit('ItemOverlay.razor','    <ChildContent>\n        @if (Item != null)','''    <ChildContent>
+        @if (ManualIdentity is { } identity)
+        {
+            <ManualUnique Identity="identity" />
+        }
+        else if (Item != null)''')
     edit('ItemOverlay.razor','<FiltersComponent/>','<FiltersComponent FacetReply="@(FacetSession.Inbox.Find(ItemText.DecodeBase64Url())?.Reply)" />')
     # Tie a read-only snapshot of selected stats to the result object. Keep all
     # publisher search and pagination calls intact. A clear invalidates its token.

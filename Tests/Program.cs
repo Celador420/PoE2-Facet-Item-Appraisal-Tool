@@ -20,6 +20,7 @@ internal static partial class QA{
         var sw=Stopwatch.StartNew();
         if(args.Length==2&&args[0]=="--check-pair")return AuditRelease(args[1]);
         C=Catalogue.Load();
+        if(args is ["--forge-replay",var file]){ForgeChecks();ForgeReplay(file);return 0;}
         if(args.SequenceEqual(new[]{"--replay"})||args.SequenceEqual(new[]{"--probe"})){
             var market=new Market("",false);
             const string stamp="Verification/ReplayBuild.txt";

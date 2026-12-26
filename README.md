@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.9.0** · Sidekick 2026.12.8 · Windows x64 · English game client
+**Facet 0.9.1** · Sidekick 2026.12.8 · Windows x64 · English game client
 
 Hover over an item and press **Ctrl+D** to see which modifiers work together and how well they rolled. Pick the stats you care about and click **Search** when you want listings.
 
-**[Download Facet 0.9.0 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.0/Facet-Setup-0.9.0.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.0/Sidekick-Facet-0.9.0-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.0) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+**[Download Facet 0.9.1 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Facet-Setup-0.9.1.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Sidekick-Facet-0.9.1-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.1) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
 
 Setup includes both Facet and its paired Sidekick. You can bind either action to a mouse side button in the tray shortcut editor.
 
@@ -43,6 +43,12 @@ For **Rite of Passage**, use **Match Spirit** to compare the same effect. A low 
 Hourly exchange volumes are historical. A converted reference can reach **Medium** when a second liquid currency market supports the price, the same hour provides the settlement rate and the high-volume markets agree within 20%. Thin, older or conflicting data reduce confidence. If qualifying markets differ by more than 45% in one hour, Facet shows them separately and leaves the Ritual amount blank. Compare the live orders for the currency and quantity you actually want.
 
 Ctrl+D reuses Sidekick’s poe.ninja and PoE2Scout responses for exchange items. The Ex references show their age and the source’s volume or listing count. The Scout price and count use the most recent observation. Two thin, close references can be a rough guide for a Lineage support. They cannot establish liquidity or fill the Ritual amount on their own.
+
+With public price refresh enabled, Facet also checks the league’s [poe.ninja Forgemarks overview](https://poe.ninja/poe2/api/economy/exchange/current/overview?league=Conquerors%20of%20Wraeclast&type=Forgemarks). If the hourly pair is absent, the card can show a low-confidence estimate for one unit and the stack. It expires three hours after retrieval and never fills in a Ritual price. Check live orders and the gold cost before selling.
+
+### Exact unique searches
+
+For English PoE 2 items, the paired module can supply a verified unique name and base when Sidekick lacks that combination. For example, Gatecrasher on a Sturdy Crossbow and its Runeforged version stay separate. When the name or base cannot be verified, **Open trade search** opens a blank search for your league. Enter the item name and check the base yourself. Even a matching price chart can combine different rolls.
 
 ### Rare combinations
 
@@ -91,7 +97,7 @@ Facet takes the lowest matching ask per seller, up to ten sellers. A suggestion 
 
 ### Updating the paired edition
 
-Starting with 0.9.0, choose **Check for updates** from the Facet tray menu or in Settings. An optional check on launch puts a notice in the tray menu and Settings. It stays quiet while you play. Confirm the download and choose when to restart the pair. If you defer, check again to reuse the verified download.
+Facet checks quietly for an approved pair on launch. The tray and Settings show when an update is ready. To disable this, set **Check GitHub on launch** to **Off** in Settings. Any saved choice is kept. **Check for updates** works manually either way. You choose when to download and restart. Check again to reuse a verified download.
 
 Facet checks the public GitHub release, verifies both the Windows installer and its embedded ZIP against the published SHA-256 digests and updates the existing paired folder. Only a newer stable release from this project qualifies. It leaves the separate stock Sidekick installation in place. Both copies can share a Sidekick profile, so run one at a time.
 

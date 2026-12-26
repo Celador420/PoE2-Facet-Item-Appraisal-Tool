@@ -27,6 +27,7 @@ internal static partial class QA{
         return new Viewbox{Child=face,Width=size,Height=size};
     }
     static void Linked(){
+        ForgeChecks();
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         WriteIcon("Sidekick add-on/Verification/Paired.ico",LinkedIcon);
         Render(LinkedIcon(128),"Paired-icon",128,128);

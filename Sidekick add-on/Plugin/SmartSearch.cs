@@ -95,7 +95,7 @@ internal sealed class QuickPricing(IServiceScopeFactory scopes,FacetInbox inbox)
             if(!Current())return new(id,AskState.Manual);
             await using var lifetime=scopes.CreateAsyncScope();
             var provider=lifetime.ServiceProvider;
-            var item=provider.GetRequiredService<ItemParser>().ParseItem(job.Item.ReplaceLineEndings("\r\n"));
+            var item=await PairedItems.Parse(provider,job.Item.ReplaceLineEndings("\r\n")).ConfigureAwait(false);
             if(item==null||!Current())return new(id,AskState.Manual,Reason:AskReason.CheckItem);
             var filters=await SmartSearch.Build(item,provider.GetRequiredService<PropertyParser>(),
                 provider.GetRequiredService<StatParser>(),provider.GetRequiredService<PseudoParser>(),
@@ -116,7 +116,8 @@ internal sealed class QuickPricing(IServiceScopeFactory scopes,FacetInbox inbox)
             var card=AskEvidence.Read(item,adjusted,offers,DateTimeOffset.UtcNow);
             if(card==null)return new(id,AskState.Manual);
             return card.Quick(id);
-        }catch(Exception){return new(id,AskState.Failed);}
+        }catch(global::Sidekick.Common.Exceptions.UnparsableException){return new(id,AskState.Manual,Reason:AskReason.CheckItem);}
+        catch(Exception){return new(id,AskState.Failed);}
         finally{Volatile.Write(ref occupied,0);}
     }
 }

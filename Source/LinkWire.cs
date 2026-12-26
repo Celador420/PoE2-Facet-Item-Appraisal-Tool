@@ -3,6 +3,7 @@
 using System.IO;
 using System.IO.Pipes;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
@@ -50,7 +51,9 @@ public sealed record GearMinimum(string Property,int Minimum);
 public sealed record CopiedState(bool Corrupted,bool Fractured,bool Desecrated,int Ward,bool HasRunes);
 public sealed record ListingBasis(string Base,string Rarity,int Lines,bool Jewel,bool Catalyst,string? Limit,string[] NativeStats,CopiedState? State=null);
 public sealed record ExchangeRate(string Currency,int Traded,double Native,double Ex);
-public sealed record ExchangeInfo(string League,long Hour,ExchangeRate[] Rates,bool Conflict,bool Lineage);
+public sealed record ExchangeInfo(string League,long Hour,ExchangeRate[] Rates,bool Conflict,bool Lineage,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] decimal? ForgeUnit=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ForgeConflict=false);
 public sealed record Brief(string Name,string Meta,string Title,string Reason,string Tone,string Stats,
     Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null)
 {

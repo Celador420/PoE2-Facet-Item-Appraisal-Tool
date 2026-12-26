@@ -31,6 +31,23 @@ internal static partial class Check {
         var market=new ExchangeInfo(league,now.AddMinutes(-80).ToUnixTimeSeconds(),[],false,true);
         Reading blank=new("","—","");
         var original=new Brief("Support","","Lineage support","","gold","",[blank,blank,blank,blank],[],null,Market:market);
+        var forge=original with {Name="Auric Gold",Reason="poe.ninja estimate",Title="Worth checking",
+            Metrics=[new("Unit estimate","1.9 Div","poe.ninja"),new("Stack","1","Forgemarks"),
+                new("Price confidence","Low","Reference only"),new("Stack estimate","≈665 Ex","Before gold")],
+            Market=market with {Lineage=false,Hour=0,ForgeUnit=665m}};
+        var forgeFeed=new ExchangeFeed();
+        forgeFeed.BeginScout();
+        var forgeShown=forgeFeed.Compare(forge,now,league).Card;
+        if(forgeShown.Metrics[0].Value!="1.9 Div"||forgeShown.ExchangeEx!=null||Reward.Estimate(forgeShown,null).Ex!=null)
+            throw new InvalidDataException("Pending market feed hid an exact reference or promoted it to a trade.");
+        forgeFeed.Scout(null);
+        if(forgeFeed.Compare(forge,now,league).Card.Metrics[3].Value!="≈665 Ex"||
+            forgeFeed.Compare(forge,now,"Other").Card.Metrics[3].Value!="—")
+            throw new InvalidDataException("Lost reference or reused across leagues.");
+        forgeFeed.Scout(new(80,18,now));
+        var different=forgeFeed.Compare(forge,now,league).Card;
+        if(different.ExchangeEx!=null||different.Metrics[0].Value!="665 Ex"||different.Metrics[1].Value!="80 Ex"||
+           different.Metrics[3].Value!="Check orders")throw new InvalidDataException("Combined conflicting public references.");
         var card=feed.Compare(original,now,league).Card;
         Is(card.ExchangeEx==null&&card.Metrics[2].Value=="None","No rate on an empty feed");
         feed.Ninja(new(.95m,0,now.AddMinutes(-12)));

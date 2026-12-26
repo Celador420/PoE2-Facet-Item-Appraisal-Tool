@@ -1,0 +1,109 @@
+"""Version and release content for an isolated candidate."""
+import re
+from shared import (PUBLIC, asset, filenames, patch, read, require, sha,
+                    stable, store, version)
+from partner import replace
+
+
+def pair(root):
+    text=read(root/'Source/PairControl.cs')
+    app,=re.findall(r'const string App="Facet ([0-9.]+)"',text)
+    sk,=re.findall(r'const string Partner="Sidekick ([0-9.]+)"',text)
+    version(app)
+    version(sk,True)
+    return app,sk
+
+
+def plan(current, sk, upstream, approved, feature):
+    """A manual feature candidate can use today's SK. Never invent an upstream release."""
+    require(version(upstream,True)>=version(sk,True),'Refusing a partner downgrade.')
+    if feature:
+        require(current==patch(approved),'The unpublished app must be one patch ahead of the approved pair.')
+        return current
+    require(current==approved,'Review the local and approved Facet versions before preparing another pair.')
+    return patch(approved) if upstream!=sk else None
+
+
+def previous_zip(rel):
+    v=stable(rel,False)
+    matches=[a['name'] for a in rel['assets'] if a['name'].startswith('Sidekick-Facet-'+v+'-SK')]
+    require(len(matches)==1,'Missing or ambiguous last approved Windows release.')
+    name=matches[0]
+    m=re.fullmatch('Sidekick-Facet-'+re.escape(v)+r'-SK([0-9.]+)-Windows-x64\.zip',name)
+    require(m and name==filenames(v,m[1])[1],'Unrecognized previous ZIP.')
+    return asset(rel,name),m[1]
+
+
+def advance(root, previous, target, sk):
+    """Only one older ZIP is ever used. Version substitutions are confined to release labels."""
+    last=stable(previous,False)
+    zip_asset,oldsk=previous_zip(previous)
+    current,pinned=pair(root)
+    require(pinned==sk and target==patch(last) and current in (last,target),'Wrong candidate version.')
+    if current!=target:
+        for file in ('Build-Local.ps1','Build/Setup/Install.cs','Build/Share/Audit.py',
+                     'Build/Share/Build.ps1','Build/Share/Extract.ps1','Build/Share/Launch-test.ps1',
+                     'Build/Share/Start here.html','Build/Share/package.py','Build/Test-Installed.ps1',
+                     'Build/Uninstall/Remove.cs','README.md','Restore-Inputs.ps1',
+                     'Sidekick add-on/Build/Module.csproj.template','Source/Desk.cs','Source/Facet.csproj',
+                     'Source/Options.cs','Source/PairControl.cs','docs/Catalogue.md'):
+            replace(root/file,{current:target})
+    qa=root/'Build/Setup/Test-Setup.ps1'
+    s=read(qa)
+    for var,value in [('version',last),('expectedPrevious',zip_asset['digest'][7:])]:
+        s,n=re.subn(r"(?m)^\$"+var+r"='[0-9a-f.]+'$",lambda _: "$"+var+"='"+value+"'",s)
+        require(n==1,'Review the one-upgrade fixture.')
+    store(qa,s.encode())
+    build=root/'docs/BUILD.md'
+    s=read(build)
+    # The prior ZIP and candidate can have different partner versions.
+    if current!=target:
+        s=s.replace(current,target)
+    s,n=re.subn(r'For [0-9.]+ use the \[[0-9.]+ Windows ZIP\]\([^)]+\)',
+                f"For {target} use the [{last} Windows ZIP]({zip_asset['browser_download_url']})",s)
+    require(n==1,'Previous ZIP link missing.')
+    s,n=re.subn(r'\[public [0-9.]+ checksums\]\([^)]+\)',
+                f'[public {last} checksums]({PUBLIC}/releases/download/v{last}/SHA256SUMS.txt)', s)
+    require(n==1,'Prior checksum link missing.')
+    s,n=re.subn(r"(?<=Checks\\)Sidekick-Facet-[0-9.]+-SK[0-9.]+-Windows-x64\.zip",zip_asset['name'],s)
+    require(n==1,'Upgrade example missing.')
+    store(build,s.encode())
+    require(pair(root)==(target,sk) and
+            filenames(target,sk)[1] in read(root/'Build/Share/package.py') and
+            zip_asset['name']==filenames(last,oldsk)[1], 'Release labels disagree.')
+
+
+def notes(v,sk,oldsk,feature):
+    summary=(f'Compatible with Sidekick {sk}.' if sk!=oldsk else
+             f'The paired Sidekick version remains {sk}.')
+    change=('Facet now checks quietly for an approved update on startup. '
+            'Set **Check GitHub on launch** to **Off** in Settings to check manually. '
+            'Facet keeps your saved preference. The tray and Settings both offer **Check for updates**.'
+            if feature else
+            'This release refreshes the paired Sidekick integration and rechecks exact unique names and bases.')
+    details=('English unique searches now preserve the exact base, including Gatecrasher and transformed items. '
+             'Forgemarks such as Auric Gold and Incurable Hide can show a labelled poe.ninja estimate when hourly trades are missing.'
+             if feature else 'The paired catalogue has been checked against the native Sidekick parser and trade requests.')
+    return f"""## Facet {v} for Windows x64
+
+{summary} {change}
+
+{details}
+
+**Download Facet-Setup-{v}.exe** to install or update both apps. If the pair is running, exit it first or use its update prompt. Your separate Sidekick installation stays in place. Run one copy at a time.
+
+- **Ctrl+D** opens the editable search. Choose your filters and press Search.
+- **Ctrl+Alt+D** opens the quick check.
+- The portable ZIP is an alternative to Setup. Developers can use the build inputs and the source tagged v{v}.
+
+The Windows package is unsigned. The release includes SHA-256 checksums. See the [Sidekick release](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v{sk}) and the [build instructions]({PUBLIC}/blob/v{v}/docs/BUILD.md).
+"""
+
+
+def describe(directory, v, sk, oldsk, feature):
+    names=filenames(v,sk)
+    checksum=''.join(sha(directory/name)+'  '+name+'\n' for name in names[:3])
+    store(directory/names[-1],checksum.encode('ascii'))
+    assets={name:{'sha256':sha(directory/name),'size':(directory/name).stat().st_size} for name in names}
+    return dict(title=f'Facet {v} · '+('Quiet update checks' if feature else f'Sidekick {sk}'),
+                body=notes(v,sk,oldsk,feature),assets=assets)

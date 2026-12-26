@@ -5,7 +5,8 @@ internal sealed class Quote
     internal double? Ex;
     internal string? Unit;
     internal bool Thin,Disputed;
-    internal long Hour;
+    internal long Hour,ForgeAt;
+    internal double? ForgeConflictEx;
     internal PairPrice[] Rates=[];
     internal bool Reference,Alert;
     internal List<string> Lines=new();
@@ -50,8 +51,10 @@ internal static class Pricing
             q.Basis="Base only";q.Evidence="Compare the actual map effects manually. The base alone cannot establish a price.";return q;
         }
         if(i.Family=="Augment"||i.Family=="Currency"){
+            var reference=Market.ForgeQuote(i,m,now);
             var entries=m.Look(i.Base,now).Where(p=>p.s.Source=="Exchange").ToArray();
             if(entries.Length!=1){
+                if(reference!=null)return reference;
                 q.Evidence="No recent qualifying pair. Check the in-game Currency Exchange for this exact item.";
                 return q;
             }
@@ -83,6 +86,13 @@ internal static class Pricing
                 q.Evidence=$"Different markets in the same hour ({hour} local). Check live orders before selling.";
                 q.Basis="Rates disagree";
                 q.Value="Compare";
+                return q;
+            }
+            if(reference?.Ex is {} estimate&&Max(estimate,main.Ex*i.Stack)>1.45*Min(estimate,main.Ex*i.Stack)){
+                q.Disputed=true;q.ForgeConflictEx=estimate/i.Stack;q.Basis="Sources disagree";q.Value="Compare";
+                q.Rates=[main,..q.Rates.Where(p=>p!=main)];
+                q.Evidence=$"Scout trades averaged {Quote.Full(main.Ex)} Ex each. The poe.ninja estimate is {Quote.Full(estimate/i.Stack)} Ex. Check live orders.";
+                q.Lines.AddRange(reference.Lines);
                 return q;
             }
             q.Ex=main.Ex*i.Stack;q.Alert=q.Ex>=10;
