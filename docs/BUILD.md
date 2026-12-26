@@ -1,6 +1,6 @@
 # Build Facet 0.9.0
 
-These steps are for developers rebuilding the paired app. Use the original player ZIPs from [0.8.0](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.8.0), [0.6.0](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.6.0), [0.5.1](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.5.1) and [0.5.0](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.5.0) for upgrade tests. The test verifies their SHA-256 values.
+These steps are for developers rebuilding the paired app. Test upgrades from the **immediately preceding version only**. For 0.9.0 use the [0.8.0 Windows ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.8.0/Sidekick-Facet-0.8.0-SK2026.12.8-Windows-x64.zip). The test verifies its SHA-256 before use.
 
 ## Prepare a clean checkout
 
@@ -61,21 +61,20 @@ The guard in `Sidekick add-on/Plugin/WindowsSession.cs` applies only to the pair
 
 ## Check an upgrade
 
+For the next release, replace this example with the 0.9.0 ZIP. Update the expected digest and the version used for the paired restart test in Test-Setup.ps1. Keep one upgrade case. Use that installation to check file preservation, interrupted update recovery and rollback. Fresh install, reinstall and removal checks run within the same test.
+
 The release installer supports `--verify` to check its embedded ZIP without installing anything. For destructive-path testing the following command builds separate QA binaries and operates only on fixtures in a fresh scratch directory. The test deliberately interrupts an in-place update and verifies recovery, retention of private files and removal of the matching Start menu shortcut.
 
 ```powershell
 $work = (Get-Item 'D:\FacetBuild\Verification\Share-*').FullName
 & 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA080' -Previous 'D:\Checks\Sidekick-Facet-0.8.0-SK2026.12.8-Windows-x64.zip'
-& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA060' -Previous 'D:\Checks\Sidekick-Facet-0.6.0-SK2026.12.7-Windows-x64.zip'
-& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA051' -Previous 'D:\Checks\Sidekick-Facet-0.5.1-SK2026.12.6-Windows-x64.zip'
-& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA050' -Previous 'D:\Checks\Sidekick-Facet-0.5.0-SK2026.12.6-Windows-x64.zip'
 ```
 
 ## Verify paired updates
 
 The desktop tests cover the expected repository and uploader, semantic versions, draft and preview rejection, platform, incomplete downloads, cancellation, redirects and digests. The updater requires the SHA-256 digests of both **Facet-Setup-x.y.z.exe** and **Sidekick-Facet-x.y.z-SKyyyy.mm.n-Windows-x64.zip**. It inspects the embedded ZIP as a .NET resource without loading the installer as code. This is publisher metadata verification through GitHub. Windows will still identify an unsigned installer as unsigned.
 
-For a replay of a previous release, put the public repository response in `publisher.json`, the GitHub release response in `release.json` and the corresponding Setup asset in one private test folder. From the prepared build directory, run the desktop test executable with `--check-pair <folder>`. This reads the file and replays its download in memory. The QA installer separately exercises the single-use update handoff, recovery from an interrupted upgrade and preservation of user data. It can render the installer at five display scales in a private QA folder with a QA.sandbox marker using --preview.
+For a replay of the immediately preceding release, put the public repository response in `publisher.json`, the GitHub release response in `release.json` and the corresponding Setup asset in one private test folder. From the prepared build directory, run the desktop test executable with `--check-pair <folder>`. This reads the file and replays its download in memory. The QA installer separately exercises the single-use update handoff, recovery from an interrupted upgrade and preservation of user data. It can render the installer at five display scales in a private QA folder with a QA.sandbox marker using --preview.
 
 ## Review a Sidekick release
 
