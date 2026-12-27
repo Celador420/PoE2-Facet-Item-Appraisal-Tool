@@ -105,8 +105,16 @@ def patch(v):
 def filenames(v, sk):
     version(v)
     version(sk, True)
+    # GitHub orders assets by filename, even when a shorter label is displayed.
+    # Existing clients verify the two player URLs verbatim.
     return (f'Facet-Setup-{v}.exe', f'Sidekick-Facet-{v}-SK{sk}-Windows-x64.zip',
-            f'Facet-{v}-build-inputs.zip', 'SHA256SUMS.txt')
+            f'Source-Facet-{v}-build-inputs.zip', 'Verification-SHA256SUMS.txt')
+
+
+def asset_labels(v, sk):
+    setup, portable, kit, sums = filenames(v, sk)
+    return {setup: f'Facet {v} Setup', portable: f'Sidekick Facet {v} Portable',
+            kit: 'Build inputs for developers (ZIP)', sums: 'SHA-256 checksums'}
 
 
 def git(repo, *args, signed_in=False):

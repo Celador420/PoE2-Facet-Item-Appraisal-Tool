@@ -1,6 +1,6 @@
 """Version and release content for an isolated candidate."""
 import re
-from shared import (PUBLIC, asset, filenames, patch, read, require, sha,
+from shared import (PUBLIC, asset, asset_labels, filenames, patch, read, require, sha,
                     stable, store, version)
 from partner import replace
 
@@ -34,10 +34,22 @@ def previous_zip(rel):
     return asset(rel,name),m[1]
 
 
+def developer_assets(previous, sk):
+    # Only accept complete, unambiguous pairs. Older releases used different names.
+    v=stable(previous,False)
+    current=filenames(v,sk)[2:]
+    legacy=(f'Facet-{v}-build-inputs.zip','SHA256SUMS.txt')
+    found={a['name'] for a in previous['assets']} & set(current+legacy)
+    require(found==set(current) or found==set(legacy),'Ambiguous or missing developer files.')
+    kit,checks=current if found==set(current) else legacy
+    return asset(previous,kit),asset(previous,checks)
+
+
 def advance(root, previous, target, sk):
     """Only one older ZIP is ever used. Version substitutions are confined to release labels."""
     last=stable(previous,False)
     zip_asset,oldsk=previous_zip(previous)
+    _,checks=developer_assets(previous,oldsk)
     current,pinned=pair(root)
     require(pinned==sk and target==patch(last) and current in (last,target),'Wrong candidate version.')
     if current!=target:
@@ -63,7 +75,7 @@ def advance(root, previous, target, sk):
                 f"For {target} use the [{last} Windows ZIP]({zip_asset['browser_download_url']})",s)
     require(n==1,'Previous ZIP link missing.')
     s,n=re.subn(r'\[public [0-9.]+ checksums\]\([^)]+\)',
-                f'[public {last} checksums]({PUBLIC}/releases/download/v{last}/SHA256SUMS.txt)', s)
+                f"[public {last} checksums]({checks['browser_download_url']})", s)
     require(n==1,'Prior checksum link missing.')
     s,n=re.subn(r"(?<=Checks\\)Sidekick-Facet-[0-9.]+-SK[0-9.]+-Windows-x64\.zip",zip_asset['name'],s)
     require(n==1,'Upgrade example missing.')
@@ -74,8 +86,9 @@ def advance(root, previous, target, sk):
 
 
 def notes(v,sk,oldsk,feature):
-    summary=(f'Compatible with Sidekick {sk}.' if sk!=oldsk else
-             f'The paired Sidekick version remains {sk}.')
+    setup,portable,kit,checks=filenames(v,sk)
+    labels=asset_labels(v,sk)
+    link=f'{PUBLIC}/releases/download/v{v}/'
     change=('Facet now checks quietly for an approved update on startup. '
             'Set **Check GitHub on launch** to **Off** in Settings to check manually. '
             'Facet keeps your saved preference. The tray and Settings both offer **Check for updates**.'
@@ -86,17 +99,25 @@ def notes(v,sk,oldsk,feature):
              if feature else 'The paired catalogue has been checked against the native Sidekick parser and trade requests.')
     return f"""## Facet {v} for Windows x64
 
-{summary} {change}
+Choose one download. Both include Sidekick {sk}.
+
+- **[{labels[setup]}]({link}{setup})** (recommended) — Install or update both apps.
+- **[{labels[portable]}]({link}{portable})** — Extract the ZIP and run `Sidekick + Facet.exe`.
+
+If the pair is running, exit it first or use its update prompt. Your separate Sidekick installation stays in place. Run one copy at a time.
+
+### What changed
+
+{change}
 
 {details}
 
-**Download Facet-Setup-{v}.exe** to install or update both apps. If the pair is running, exit it first or use its update prompt. Your separate Sidekick installation stays in place. Run one copy at a time.
+### Shortcuts
 
 - **Ctrl+D** opens the editable search. Choose your filters and press Search.
 - **Ctrl+Alt+D** opens the quick check.
-- The portable ZIP is an alternative to Setup. Developers can use the build inputs and the source tagged v{v}.
 
-The Windows package is unsigned. The release includes SHA-256 checksums. See the [Sidekick release](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v{sk}) and the [build instructions]({PUBLIC}/blob/v{v}/docs/BUILD.md).
+The Windows package is unsigned. [SHA-256 checksums]({link}{checks}) · [Build inputs]({link}{kit}) · [Build instructions]({PUBLIC}/blob/v{v}/docs/BUILD.md) · [Sidekick release](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v{sk})
 """
 
 
@@ -104,6 +125,8 @@ def describe(directory, v, sk, oldsk, feature):
     names=filenames(v,sk)
     checksum=''.join(sha(directory/name)+'  '+name+'\n' for name in names[:3])
     store(directory/names[-1],checksum.encode('ascii'))
-    assets={name:{'sha256':sha(directory/name),'size':(directory/name).stat().st_size} for name in names}
+    labels=asset_labels(v,sk)
+    assets={name:{'sha256':sha(directory/name),'size':(directory/name).stat().st_size,
+                  'label':labels[name]} for name in names}
     return dict(title=f'Facet {v} · '+('Quiet update checks' if feature else f'Sidekick {sk}'),
                 body=notes(v,sk,oldsk,feature),assets=assets)

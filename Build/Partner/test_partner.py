@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 
 from shared import (API, ASSET, BOT, FACET, OWNER, PARTNER, PUBLIC, UPSTREAM,
                     Stop, asset, filenames, read, sha, store)
@@ -79,8 +80,10 @@ class Service:
             if self.fail and len(self.entry['assets'])==self.fail:
                 self.fail=0
                 raise Stop('Test interrupted upload')
+            fields=parse_qs(urlsplit(path).query,strict_parsing=True)
+            assert fields['name']==[upload.name] and set(fields)=={'name','label'} and len(fields['label'])==1
             self.calls.append(upload.name)
-            row=dict(name=upload.name,size=upload.stat().st_size,state='uploaded',uploader=dict(id=OWNER),
+            row=dict(name=upload.name,label=fields['label'][0],size=upload.stat().st_size,state='uploaded',uploader=dict(id=OWNER),
                      digest='sha256:'+('0'*64 if self.bad_digest else sha(upload)),
                      browser_download_url=PUBLIC+'/releases/download/untagged-'+'3'*16+'/'+upload.name)
             self.entry['assets'].append(row)
@@ -122,6 +125,23 @@ class Rules(unittest.TestCase):
             with self.assertRaises(Stop):
                 asset(r,ASSET,True)
 
+    def test_previous_developer_files(self):
+        v,sk='0.9.1','2026.12.8'
+        current=published(v,sk)
+        previous=copy.deepcopy(current)
+        legacy=['Facet-0.9.1-build-inputs.zip','SHA256SUMS.txt']
+        for row,name in zip(previous['assets'][2:],legacy):
+            row.update(name=name,browser_download_url=f'{PUBLIC}/releases/download/v{v}/{name}')
+        for rel,expected in [(current,list(filenames(v,sk)[2:])),(previous,legacy)]:
+            self.assertEqual([a['name'] for a in versions.developer_assets(rel,sk)],expected)
+        for rows in [[],current['assets'][:3],current['assets'][:3]+previous['assets'][3:],
+                     current['assets']+previous['assets'][2:],current['assets']+current['assets'][2:3]]:
+            with self.assertRaises(Stop):
+                versions.developer_assets(dict(current,assets=rows),sk)
+        current['assets'][2]['browser_download_url']='https://example.com/untrusted.zip'
+        with self.assertRaises(Stop):
+            versions.developer_assets(current,sk)
+
     def test_sources(self):
         def item(n,b):
             return dict(path=n,sha=hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest(),
@@ -160,7 +180,12 @@ class Rules(unittest.TestCase):
             for f in ('README.md','Build-Local.ps1','Restore-Inputs.ps1'):
                 shutil.copyfile(root/f,dest/f)
             versions.advance(dest,published(v,sk),versions.patch(v),sk)
-            self.assertIn(filenames(v,sk)[1],read(dest/'docs/BUILD.md'))
+            doc=read(dest/'docs/BUILD.md')
+            self.assertIn(filenames(v,sk)[1],doc)
+            self.assertIn(f'/v{v}/Verification-SHA256SUMS.txt',doc)
+            self.assertIn(f'/v{versions.patch(v)}/Verification-SHA256SUMS.txt',doc)
+            self.assertIn(filenames(versions.patch(v),sk)[2],doc)
+            self.assertIn(filenames(versions.patch(v),sk)[2],read(dest/'Restore-Inputs.ps1'))
             self.assertIn("$version='"+v+"'",read(dest/'Build/Setup/Test-Setup.ps1'))
             self.assertIn("$expectedPrevious='"+'a'*64+"'",read(dest/'Build/Setup/Test-Setup.ps1'))
             self.assertEqual(versions.pair(dest),(versions.patch(v),sk))
@@ -234,6 +259,32 @@ class Approval(unittest.TestCase):
         self.assertEqual(self.client.calls,['git','draft',*self.plan['assets'],'published'])
         self.perform()
         self.assertEqual(self.client.calls.count('published'),1)
+
+    def test_public_download_order(self):
+        result=self.perform()
+        names=['Facet-Setup-1.0.1.exe','Sidekick-Facet-1.0.1-SK2026.11.2-Windows-x64.zip',
+               'Source-Facet-1.0.1-build-inputs.zip','Verification-SHA256SUMS.txt']
+        rows=sorted(result['assets'],key=lambda row:row['name'].lower())
+        self.assertEqual(names,[row['name'] for row in rows])
+        self.assertEqual(['Facet 1.0.1 Setup','Sidekick Facet 1.0.1 Portable',
+                          'Build inputs for developers (ZIP)','SHA-256 checksums'],[row['label'] for row in rows])
+        for feature in (True,False):
+            body=versions.notes('1.0.1','2026.11.2','2026.11.1',feature)
+            for row in rows:
+                self.assertIn(row['browser_download_url'],body)
+            self.assertLess(body.index(names[0]),body.index(names[1]))
+            self.assertLess(body.index(names[1]),body.index('### What changed'))
+        sums=read(self.job/'Assets'/names[-1])
+        self.assertEqual(sums,''.join(sha(self.job/'Assets'/n)+'  '+n+'\n' for n in names[:3]))
+
+    def test_wrong_asset_label(self):
+        self.client.fail=2
+        with self.assertRaises(Stop):
+            self.perform()
+        self.client.entry['assets'][1]['label']='Setup'
+        with self.assertRaises(Stop):
+            self.perform()
+        self.assertNotIn('published',self.client.calls)
 
     def test_resume(self):
         self.client.fail=2

@@ -148,7 +148,9 @@ class Window:
                 self.text(box,f"{len(info['unconfirmed'])} unconfirmed entries skipped. See Provenance.json.",9,AMBER)
             size=next(v['size'] for n,v in plan['assets'].items() if n.endswith('.exe'))
             self.text(box,f"4 release files   ·   Setup {size/1048576:.1f} MiB   ·   Commit {plan['commit'][:10]}",9,MUTED)
-            summary=plan['body'].split('\n\n')[1].replace('**','')
+            body=plan['body']
+            changes=body.partition('### What changed\n\n')[2]
+            summary=(changes.split('\n\n')[0] if changes else body.split('\n\n')[1]).replace('**','')
             self.text(self.main,summary,10,TEXT,False,(13,7))
             self.text(self.main,'Approval publishes this source, version tag and four verified files to the public Facet repository on GitHub.',10,MUTED)
             pending=state.get('state') in ('publishing','blocked')

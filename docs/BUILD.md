@@ -4,14 +4,14 @@ These steps are for developers rebuilding the paired app. Test upgrades from the
 
 ## Prepare a clean checkout
 
-Download [Facet-0.9.1-build-inputs.zip](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Facet-0.9.1-build-inputs.zip) and compare it with the [published checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/SHA256SUMS.txt). The expected SHA-256 is pinned in [Restore-Inputs.ps1](../Restore-Inputs.ps1). The previous [public 0.9.0 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.0/SHA256SUMS.txt) identify the original Windows ZIP used for upgrade tests. Keep test copies and working directories private.
+Download [Source-Facet-0.9.1-build-inputs.zip](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Source-Facet-0.9.1-build-inputs.zip) and compare it with the [published checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Verification-SHA256SUMS.txt). The expected SHA-256 is pinned in [Restore-Inputs.ps1](../Restore-Inputs.ps1). The previous [public 0.9.0 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.0/SHA256SUMS.txt) identify the original Windows ZIP used for upgrade tests. Keep test copies and working directories private.
 
 Use Windows x64, PowerShell 7, a Microsoft-signed .NET 8 SDK with the Windows Desktop targeting pack and runtime, and 64-bit CPython 3.11 or newer from the Python Software Foundation. The portable tests also use Node.js with built-in WebSocket support, Microsoft Edge and the Microsoft C# compiler supplied with the Windows .NET Framework. Use short paths and fresh directories outside the checkout.
 
 From the root of the checkout in PowerShell, point the first command at the downloaded kit ZIP.
 
 ```powershell
-.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Facet-0.9.1-build-inputs.zip" -Destination 'D:\FacetInputs'
+.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Source-Facet-0.9.1-build-inputs.zip" -Destination 'D:\FacetInputs'
 .\Build-Local.ps1 -Kit 'D:\FacetInputs' -Output 'D:\FacetBuild' -Portable
 ```
 

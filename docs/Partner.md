@@ -30,6 +30,12 @@ The workstation verifies tool signatures. A PowerShell supplied inside a version
 5. Check one upgrade from the immediately preceding public Facet ZIP, fresh installation, private file retention, rollback, a partial update, a consumed restart request and removal. Replay the proposed release through the client verifier offline.
 6. Keep a local draft with checked source, four assets, notes and evidence. No tag, push or asset upload occurs during preparation. Success removes the disposable build directories. A failure leaves logs for a manual retry. A failed build does not replace the installed pair.
 
+## Download order
+
+The release notes and GitHub Assets list show Setup first and Portable second. The updater relies on their original filenames, including the full Sidekick version in the ZIP name. GitHub orders downloads by filename and displays the shorter labels supplied by the publisher. The build kit starts with `Source-Facet-` and the checksum list is `Verification-SHA256SUMS.txt`. Use the actual filenames in the checksums.
+
+When preparing the next pair, use the verified input kit and checksum links from the previous release. The publisher accepts either a complete current pair or a complete legacy pair of developer files. Mixed or duplicate assets stop preparation.
+
 ## Approval
 
 Review **Release.md**, **Draft.json** and the test logs from **Review files**. **Later** leaves the draft pending. **Approve and publish** rechecks the draft, source, latest public version, account and repository. It pushes the approved commit and tag together, uploads all four assets to an unpublished GitHub draft, checks the returned SHA-256 digests, and publishes the verified release. Only this action accesses the GitHub credential through Git Credential Manager. Use the same review window to retry an interrupted transfer. Conflicting assets, source or ownership stop publication.

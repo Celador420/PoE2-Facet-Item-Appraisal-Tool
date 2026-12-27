@@ -5,7 +5,7 @@ import re
 import subprocess as sp
 from urllib.parse import quote
 from shared import (ASSET, CURL, FACET, OWNER, PARTNER, PUBLIC, api, assert_repo,
-                    asset, filenames, git, load, plain, require, sha, stable, store, utc)
+                    asset, asset_labels, filenames, git, load, plain, require, sha, stable, store, utc)
 from pipeline import head, repository
 from versions import pair
 
@@ -22,8 +22,10 @@ def revalidate(desk, approved):
             git(source,'rev-parse','HEAD^')==plan['main'] and pair(source)==(v,sk)
             and not git(source,'status','--porcelain','--untracked-files=all'),'The tested source changed.')
     names=filenames(v,sk)
+    labels=asset_labels(v,sk)
     require(set(plan['assets'])==set(names)=={p.name for p in (job/'Assets').iterdir()},'Unexpected release file.')
     for n in names:
+        require(plan['assets'][n].get('label')==labels[n],'Release label changed: '+n)
         file=plain(job/'Assets'/n)
         require(file.stat().st_size==plan['assets'][n]['size'] and sha(file)==plan['assets'][n]['sha256'],
                 'Release file changed: '+n)
@@ -62,7 +64,8 @@ class GitHub:
         if body is not None:
             cmd+=['-H','Content-Type: application/json','--data-binary',json.dumps(body,ensure_ascii=True)]
         if upload:
-            require(re.fullmatch(r'/releases/\d+/assets\?name=[A-Za-z0-9.-]+',path),'Unexpected upload path.')
+            require(re.fullmatch(r'/releases/\d+/assets\?name=[A-Za-z0-9.-]+&label=(?:[A-Za-z0-9.-]|%20|%28|%29)+',path),
+                    'Unexpected upload path.')
             mime={'.zip':'application/zip','.txt':'text/plain','.exe':'application/octet-stream'}[upload.suffix]
             cmd+=['-H','Content-Type: '+mime,'--upload-file',str(upload)]
         # No redirects for requests with an Authorization header. No secrets in process arguments or logs.
@@ -97,6 +100,7 @@ def check_asset(asset,plan,visible):
     require(asset['state']=='uploaded' and asset['uploader']['id']==OWNER
             and asset['size']==expected['size'] and asset['digest']=='sha256:'+expected['sha256'],
             'Wrong publisher, size or digest for '+n)
+    require(asset.get('label')==expected['label'],'Wrong download label for '+n)
     prefix=PUBLIC+'/releases/download/'
     tag='v'+plan['version']
     url=asset['browser_download_url']
@@ -118,6 +122,10 @@ def validate(entry,plan,complete=False):
     for a in assets.values():
         check_asset(a,plan,not entry['draft'])
     return assets
+
+
+def upload_path(route,name,label):
+    return route+'/assets?name='+quote(name,safe='')+'&label='+quote(label,safe='')
 
 
 def transfer(client,job,plan,say):
@@ -158,7 +166,7 @@ def transfer(client,job,plan,say):
         say('Uploading and checking '+name)
         path=plain(job/'Assets'/name)
         require(sha(path)==meta['sha256'],'A local asset changed.')
-        result=client.rest(route+'/assets?name='+quote(name,safe=''),method='POST',upload=path)
+        result=client.rest(upload_path(route,name,meta['label']),method='POST',upload=path)
         require(result['name']==name,'GitHub returned a different filename.')
         check_asset(result,plan,False)
     draft=client.rest(route)
