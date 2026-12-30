@@ -23,6 +23,13 @@ internal sealed class ExchangeFeed
     internal ExchangeFeed(bool waitNinja=false,bool waitScout=false){
         ninjaPending=waitNinja;scoutPending=waitScout;
     }
+    internal void ResetSources(Item item){
+        ++generation;
+        ninja=scout=null;
+        ninjaPending=item.InvariantDefinition?.NinjaExchangeItems is {Count:>0};
+        scoutPending=item.Definition?.ScoutItems is {Count:>0};
+        Changed?.Invoke();
+    }
     internal int BeginScout(){
         scoutPending=true;scout=null;
         var next=++generation;Changed?.Invoke();return next;

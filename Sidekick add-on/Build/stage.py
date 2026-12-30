@@ -30,18 +30,82 @@ def edit(file,old,new):
     assert s.count(old)==1,(file,old)
     p.write_text(s.replace(old,new),encoding='utf-8')
 if '--baseline' not in sys.argv:
-    # Reuse the native lookups for this item. No second call for Facet.
-    edit('PoeNinja/PoeNinjaResults.razor','            Currencies = await NinjaExchangeProvider.GetInfo(Item);','''            var captured = Item;
-            try { Currencies = await NinjaExchangeProvider.GetInfo(captured); }
-            finally { FacetLink.ExchangeFeed.For(captured).AcceptNinja(captured, Currencies); }''')
-    edit('Poe2Scout/Poe2ScoutResult.razor','        Results = await ScoutHistoryProvider.GetHistories(Item);','''        var captured = Item;
-        var feed = FacetLink.ExchangeFeed.For(captured);
-        var reading = feed.BeginScout();
-        List<ScoutHistory>? found = null;
-        try { found = await ScoutHistoryProvider.GetHistories(captured); }
-        finally { feed.AcceptScout(reading, captured, found); }
-        if (!ReferenceEquals(Item,captured)) return;
-        Results = found;''')
+    # Only the signed-out branch changes. The native service owns sign-in,
+    # storage and expiry. No authentication request on startup or on search.
+    login='Authentication/AuthenticationStatus.razor'
+    edit('Authentication/AuthenticationResources.resx','Click to log in with your Path of Exile account.',
+        'Optional. Sign in with Path of Exile to use more filters per search. Your session stays in your Windows profile until it expires.')
+    edit(login,'Class="text-neutral-400! text-sm!">','Class="text-teal-300! text-sm!">')
+    edit(login,'@UiResources.Unauthenticated','@(UiResources.Unauthenticated.ToString() == "Unauthenticated" ? "Sign in for more filters" : UiResources.Unauthenticated.ToString())')
+    edit(login,'bg-neutral-500','bg-teal-400')
+    # The first number is from the item. The second is Sidekick's projection.
+    for kind in ('Int','Double'):
+        display='' if kind=='Int' else '.ToString("0.00", CultureInfo.InvariantCulture)'
+        more='Filter.Value != Filter.OriginalValue' if kind=='Int' else 'Math.Abs(Filter.Value - Filter.OriginalValue) > 0.001'
+        value='{Filter.ValuePrefix}{Filter.Value'+display+'}{Filter.ValueSuffix}'
+        current=value.replace('Filter.Value'+display+'}', 'Filter.OriginalValue'+display+'}')
+        edit(f'Trade/Filters/Types/{kind}PropertyFilterComponent.razor',
+            'Value="@($"'+value+'")"\n',
+            'Value="@('+more+' && Filter.OriginalValue > 0 ? $"'+current+' → '+value+' (20%)" : $"'+value+'")"\n')
+    damage='Trade/Filters/Types/WeaponDamagePropertyFilterComponent.razor'
+    edit(damage,'Value="@Item.Properties.PhysicalDamageWithQuality.ToDisplayString()"\n',
+        'Value="@(Item.Properties.PhysicalDamageWithQuality.ToDisplayString() != Item.Properties.PhysicalDamage.ToDisplayString() && Filter.OriginalValue > 0 ? $"{Item.Properties.PhysicalDamage.ToDisplayString()} → {Item.Properties.PhysicalDamageWithQuality.ToDisplayString()} (20%)" : Item.Properties.PhysicalDamageWithQuality.ToDisplayString())"\n')
+    # Replace only the reviewed lifecycle methods. Require a review if an
+    # upstream release changes the fetch or its initialization semantics.
+    def source_view(file,digest,name,body):
+        src_text=(dest/file).read_text('utf-8-sig')
+        before=src_text[src_text.index('    protected override async Task On'):src_text.rindex('\n}')]
+        assert hashlib.sha256(before.encode()).hexdigest()==digest,('Review price reader',file)
+        edit(file,'@code {','@inject IServiceProvider PriceServices\n@code {')
+        edit(file,'\n    else if (','\n    else if (Unavailable)\n    {\n        <AlertInfo Flat="true">'+name+' temporarily unavailable. Check the item again later.</AlertInfo>\n    }\n    else if (')
+        edit(file,before,'''    private FacetLink.PriceReads? prices;
+    private bool Unavailable;
+    protected override async Task OnParametersSetAsync()
+    {
+        var captured=Item;
+        var league=FacetLink.PriceReads.League(PriceServices);
+        var view=FacetLink.PriceReads.For(captured,league);
+        if(ReferenceEquals(prices,view))return;
+        prices=view;
+        bool Current()=>ReferenceEquals(prices,view)&&view.Current&&ReferenceEquals(Item,captured)&&
+            FacetLink.PriceReads.League(PriceServices)==league;
+        Loading=true;
+        Unavailable=false;
+        try
+        {
+'''+body+'''
+        }
+        finally
+        {
+            if(ReferenceEquals(prices,view)){Loading=false;if(!Current())Unavailable=true;}
+        }
+    }''')
+    ninja='PoeNinja/PoeNinjaResults.razor'
+    source_view(ninja,'d50894846285aa27f7668a03cc81d31ba6792d1cc3b0bb47fd3b1e687be16b5e','poe.ninja','''            Currencies=[];
+            Stashes=[];
+            if(captured.InvariantDefinition?.NinjaExchangeItems is { Count: > 0 })
+            {
+                var found=await view.Exchange(()=>NinjaExchangeProvider.GetInfo(captured));
+                if(!Current())return;
+                Unavailable=found==null;
+                Currencies=found??[];
+            }
+            else if(captured.InvariantDefinition?.NinjaStashItems is { Count: > 0 })
+            {
+                var found=await view.Stash(()=>NinjaStashProvider.GetInfo(captured));
+                if(!Current())return;
+                Unavailable=found==null;
+                Stashes=found??[];
+            }''')
+    scout='Poe2Scout/Poe2ScoutResult.razor'
+    source_view(scout,'4db3b872a6b412bc4dcb005840045015b87c7a74c84ccbeee80e3ea102d1b9d1','Poe2Scout','''            Results=null;
+            var found=await view.Scout(()=>ScoutHistoryProvider.GetHistories(captured));
+            if(!Current())return;
+            Unavailable=found==null;
+            Results=found;''')
+    for file,component,field in ((ninja,'PoeNinjaCurrencyPanel','currency'),(ninja,'PoeNinjaStashPanel','stash'),
+                                  (scout,'Poe2ScoutCurrencyPanel','result'),(scout,'Poe2ScoutStashPanel','result')):
+        edit(file,'<'+component+' ','<'+component+' @key="'+field+'" ')
     # History is returned in ascending order. Select one observation per
     # market for the value AND quantity. Use the same instant for the label.
     panel='Poe2Scout/Poe2ScoutCurrencyPanel.razor'
@@ -228,7 +292,7 @@ if '--baseline' not in sys.argv:
             if (!ReferenceEquals(owner, TradeItems)) return;
             if (current == null)
                 Rejected = FacetLink.RejectedFilter.Match(item, filters, failure.UnknownId);
-            ResultError = failure.Describe(Rejected);
+            ResultError = failure.Describe(Rejected, filters);
         }
         if (!ReferenceEquals(owner, TradeItems)) return;
         if (current?.Invoke() == false) { Clear(); return; }

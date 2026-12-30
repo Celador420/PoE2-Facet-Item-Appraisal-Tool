@@ -70,7 +70,9 @@ internal static class Synergy
         bool atk=id is "bow" or "xbow" or "staff" or "mace" or "sword" or "spear" or "dagger" or "melee" or "attack" or "poison" or "bleed" or "talisman";
         bool spell=id=="caster";bool elem=HasAny("fire damage","cold damage","lightning damage");
         bool def=id is "def" or "es" or "block";
-        if(l.OutOfRange||s.Contains("light radius")||s.Contains("reduced attribute requirements"))return 0;
+        // "Leech ... of Physical Attack Damage as Life/Mana" describes recovery.
+        // It neither adds attack damage nor works from the elemental part of a hit.
+        if(l.OutOfRange||s.Contains("leech")||s.Contains("light radius")||s.Contains("reduced attribute requirements"))return 0;
         if(HasAny("recently","past eight","while stationary"," if ","during ","against enemies with")&&!HasAny("fully broken armour"))return 0;
         // Defensive ailment protection does not scale ailments inflicted by the player.
         if((s.EndsWith(" on you")||s.Contains(" on you ")||s.Contains("against you"))&&!HasAny("arcane surge")){

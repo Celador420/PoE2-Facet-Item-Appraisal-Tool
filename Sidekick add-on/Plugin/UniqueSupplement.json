@@ -70,6 +70,13 @@
     "DetailsId": "edge-of-confluence-runeforged-arced-blade"
   },
   {
+    "Name": "Fidelio",
+    "Base": "Runemastered Shaded Mask",
+    "Class": "Helmets",
+    "Category": "armour",
+    "DetailsId": "fidelio-runemastered-shaded-mask"
+  },
+  {
     "Name": "Gatecrasher",
     "Base": "Runeforged Sturdy Crossbow",
     "Class": "Crossbows",

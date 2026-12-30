@@ -11,7 +11,7 @@
             title="@(picks.Applied?"Restore the earlier checks, base and ranges":picks.AcrossGloves?"Compare all glove bases at any level. Clear defence minimums and select three stats. Edit before Search or Undo to restore.":"Apply the suggested stats and any compatible gear minimums, then click Search. Your base and trade preferences stay in place.")">
             @(picks.Applied?"Undo Facet stats":picks.AcrossGloves?"Compare all gloves":Spirit.Applies(Item)?"Match Spirit":$"Use {picks.Count} Facet {(picks.Count==1?"stat":"stats")}")
         </button>
-        <span style="font-size:12px;color:#b9c9d3;line-height:1.28">@(picks.Applied?"Click Search when ready":"Optional")</span>
+        <span style="font-size:12px;color:#b9c9d3;line-height:1.28">@(picks.Applied?"Click Search when ready":picks.TotalCount>0?$"+ {picks.TotalCount} gear minimum{(picks.TotalCount==1?"":"s")}":"Optional")</span>
     </div>
 }
 else if (manualRelic)
@@ -34,7 +34,13 @@ else if (manualRelic)
     protected override async Task OnInitializedAsync(){
         var answer=await Reply;
         if(disposed)return;
-        try{plan=StatPlan.Create(Item,Filters,StatPlan.ForItem(Item,answer));}
+        try{
+            var changed=StatPlan.ResolveRolls(Item,Filters,answer);
+            var adjusted=StatPlan.ForItem(Item,answer);
+            plan=StatPlan.Create(Item,Filters,adjusted);
+            if(plan is {AcrossGloves:false}&&!plan.IncludeTotals(Filters,adjusted))plan=null;
+            if(changed)await Edited.InvokeAsync();
+        }
         catch(Exception){plan=null;}
         manualRelic=plan==null&&answer.Caution==null&&answer.Focus.Any(c=>c.StatId.StartsWith("sanctum.stat_",StringComparison.Ordinal));
         if(manualRelic){

@@ -54,8 +54,10 @@ public sealed record ExchangeRate(string Currency,int Traded,double Native,doubl
 public sealed record ExchangeInfo(string League,long Hour,ExchangeRate[] Rates,bool Conflict,bool Lineage,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] decimal? ForgeUnit=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ForgeConflict=false);
+// Exact ordinary affixes are independent of which comparisons the player might choose.
+public sealed record ResolvedRoll(string Label,string StatId,double Value);
 public sealed record Brief(string Name,string Meta,string Title,string Reason,string Tone,string Stats,
-    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null)
+    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null,ResolvedRoll[]? Resolved=null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool CanCompare=>Caution==null&&Metrics.Length==4&&Basis is {Limit:null,Base.Length:>0} basis&&

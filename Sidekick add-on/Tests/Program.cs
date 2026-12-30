@@ -57,7 +57,7 @@ internal static partial class Check {
     }
     static string[]? catalogueArgs;
     static async Task Main(string[] args){
-        if(args is ["--stock-uniques",_] or ["--verify-uniques",_] or ["--unique-checks"]){
+        if(args is ["--stock-uniques",_] or ["--verify-uniques",_] or ["--unique-checks"] or ["--filter-checks",_]){
             catalogueArgs=args;
             Environment.SetEnvironmentVariable(Wire.Variable,Wire.Session(Guid.NewGuid()));
         }
@@ -150,7 +150,9 @@ internal static partial class Check {
         registry.AddSingleton(Fake.For<Sidekick.Apis.PoeWiki.IPoeWikiClient>((n,_)=>throw new Exception("No Wiki calls: "+n)));
         registry.AddSingleton<Microsoft.JSInterop.IJSRuntime,OfflineUi>();
         registry.AddSidekickGameParser().AddSidekickGameProviders().AddSidekickItems();
+        if(catalogueArgs is ["--filter-checks",_])RegisterTestSignIn(registry);
         using var services=registry.BuildServiceProvider();
+        if(catalogueArgs is ["--filter-checks",var file]){await FilterChecks(services,file);return;}
         if(catalogueArgs!=null){await Catalogue(services,catalogueArgs);return;}
         if(coin){await Coin(services);return;}
         if(replay){await Replay(services);return;}

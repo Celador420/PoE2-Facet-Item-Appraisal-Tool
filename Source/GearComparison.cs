@@ -5,6 +5,43 @@ namespace Facet;
 // Keep the full set of affixes in the editor. Only the initial query is reduced.
 internal static class GearComparison
 {
+    // Require an independent base-pool match from Resolver, including the tier,
+    // affix name and linked rolls. A merged copy or a special affix is insufficient.
+    internal static ResolvedRoll[]? Resolved(Item i){
+        if(!i.Advanced||i.Partial||i.Russian||i.Augmented||i.SpecialBase||i.Unidentified||
+           i.BaseInfo==null||i.Level<=0||i.Rarity is not ("Rare" or "Magic")||i.Jewel)return null;
+        var lines=i.Explicits.SelectMany(m=>m.Lines.Select(l=>(m,l))).ToArray();
+        var picks=lines.Where(x=>x.m is {Clear:true,Special:false,Legacy:false,Source:"explicit",
+                Def.Kind:"Item",PrintedTier:>0}&&x.m.Name.Length>0&&x.m.Header.Contains("\""+x.m.Name+"\"",StringComparison.Ordinal)&&
+                x.m.PrintedTier==x.m.Tier&&
+                !x.l.Conditional&&!x.l.OutOfRange&&x.l.TradeSign is not -1&&
+                x.l.Values is [{Value:>0}]&&x.l.TradeId.StartsWith("explicit.stat_",StringComparison.Ordinal)&&
+                lines.Count(y=>y.l.Shape==x.l.Shape)==1&&
+                x.l.Shape is "# to armour" or "# to maximum energy shield" or "# to evasion rating" or
+                  "#% increased armour" or "#% increased evasion rating" or
+                  "# to accuracy rating" or "#% increased attack speed" or "#% increased critical hit chance")
+            .Select(x=>new ResolvedRoll(x.l.Display,x.l.TradeId,x.l.Values[0].Value)).ToArray();
+        return picks.Length==0?null:picks;
+    }
+    static bool AddedAttack(StatLine l)=>l.Shape is "adds # to # lightning damage to attacks" or
+        "adds # to # fire damage to attacks" or "adds # to # cold damage to attacks" or
+        "adds # to # physical damage to attacks" or "adds # to # chaos damage to attacks";
+
+    internal static string? GloveSummary(Item i,string prior){
+        if(i.Kind!="Gloves"||i.Rarity!="Rare"||i.Partial||!i.Advanced||i.Augmented)return null;
+        var l=i.Explicits.Where(m=>m.Clear&&m.Source=="explicit").SelectMany(m=>m.Lines)
+            .Where(s=>!s.Conditional&&!s.OutOfRange).ToArray();
+        var hit=l.Where(x=>AddedAttack(x)&&x.Values.Length==2).OrderByDescending(x=>x.Values.Sum(v=>v.Value)).FirstOrDefault();
+        var dex=l.FirstOrDefault(x=>x.Shape=="# to dexterity"&&x.Values is [{Value:>=30}]);
+        if(hit==null)return null;
+        // Retain a more specific warning or crafting assessment. If the entire
+        // explanation is the Life roll, show what the item actually adds.
+        if(dex==null&&(!(i.Armour>=180||i.Evasion>=180||i.Es>=60)||
+            !l.Any(x=>x.Shape=="# to maximum life"&&x.Values is [var life]&&
+                prior.Equals("+"+F(life.Value)+" Life",StringComparison.OrdinalIgnoreCase))))return null;
+        return Join(hit.Display,dex?.Display??i.Defences,l.Any(x=>x.Shape.Contains("leech")&&x.Shape.Contains("physical attack damage"))
+            ?"Leech needs physical attack damage":null);
+    }
     // Keep an assessment of practical use separate from crafting restrictions.
     // This text never claims a market price or a sale.
     internal static void Describe(Result a){
@@ -102,6 +139,14 @@ internal static class GearComparison
         foreach(var group in lines.Where(x=>x.Mod.Source=="explicit"&&x.Mod.Clear&&
                 x.Line.TradeId.StartsWith("explicit.stat_",StringComparison.Ordinal)).GroupBy(x=>x.Line.TradeId)){
             var line=group.First().Line;
+            if(i.Kind=="Gloves"&&group.Count()==1&&AddedAttack(line)&&!line.Conditional&&!line.OutOfRange&&
+               line.TradeSign is not -1&&line.Values is [{Value:>0} low,{Value:>0} high]&&high.Value>=low.Value){
+                var average=(low.Value+high.Value)/2;
+                var cutAverage=Round(average*.90,2);
+                candidates.Add((new(line.Display,"Min avg "+F(cutAverage),line.TradeId,cutAverage,null),
+                    average>=15?88:average>=8?72:44));
+                continue;
+            }
             if(group.Any(x=>x.Line.Conditional||x.Line.OutOfRange||x.Line.TradeSign<0||x.Line.Values.Length!=1||
                 x.Line.Shape!=line.Shape||x.Line.Values[0].Value<=0))continue;
             double v=group.Sum(x=>x.Line.Values[0].Value);
@@ -118,6 +163,7 @@ internal static class GearComparison
                 "#% increased movement speed" when i.Kind=="Boots"=>(120,1.0),
                 "# to spirit" when v>=20=>(118,.84),
                 "# to maximum life"=>(v>=65?110:v>=45?84:60,.82),
+                "# to dexterity" when i.Kind=="Gloves"&&v>=30=>(82,.90),
                 "#% to chaos resistance"=>(v>=15?97:67,.78),
                 "#% increased cast speed"=>(96,.83),
                 "#% more spell damage" when i.Kind is "Wand" or "Staff"=>(109,.85),

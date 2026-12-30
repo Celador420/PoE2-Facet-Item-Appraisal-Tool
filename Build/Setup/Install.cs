@@ -16,7 +16,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 [assembly:AssemblyTitle("Facet Setup")]
-[assembly:AssemblyVersion("0.9.1.0")]
+[assembly:AssemblyVersion("0.9.2.0")]
 
 internal static class Install {
     const string App="Sidekick + Facet.exe", Data="Files/Checksums.sha256";
@@ -252,6 +252,18 @@ internal static class Install {
     static string Run(string path,string link,Action<int,string> progress,string previous=null){
         string target=Path.GetFullPath(path).TrimEnd('\\');
         Require(!target.StartsWith(@"\\")&&target.Length>3&&target.Length<94,"Choose a short local folder path.");
+        // Sidekick owns its roaming settings, session and browser data. Never
+        // treat that directory as installable content or as a migration source.
+        string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Sidekick");
+#if QA
+        profile=Path.Combine(Path.GetDirectoryName(Self.Location),"Sidekick");
+#endif
+        foreach(string candidate in new[]{target,previous}){
+            if(String.IsNullOrEmpty(candidate))continue;
+            string folder=Path.GetFullPath(candidate).TrimEnd('\\')+"\\";
+            Require(!folder.StartsWith(profile+"\\",StringComparison.OrdinalIgnoreCase),
+                "Choose an application folder outside the Sidekick profile.");
+        }
         Plain(target);Closed(target);
         if(previous!=null)Closed(previous);
         string parent=Path.GetDirectoryName(target);

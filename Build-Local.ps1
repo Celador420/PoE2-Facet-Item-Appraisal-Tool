@@ -43,7 +43,7 @@ foreach($entry in $inputs.GetEnumerator()){Copy-BuildMember $kitRoot $entry.Key 
 $guide=Join-Path $work 'Data/Guide.html'
 $partner=Get-Content -LiteralPath (Join-Path $root 'Sidekick add-on/Verification/Publisher.json') -Raw |ConvertFrom-Json
 $partnerVersion=($partner.release -split '/v')[-1]
-$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.9.1').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
+$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.9.2').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
 $guideText=$guideText.Replace("See the listings","Choose your filters")
 $guideText=$guideText.Replace("<p>Start here. Hover a drop and press the keys once. Facet chooses the useful combination, then Sidekick searches. You can inspect the filters on the left and the offers below the card.</p>","<p>Read the local assessment. Modifiers start unchecked. Choose any filters you want and click <b>Search</b> for listings. Opening the editor, changing items and resetting filters never start a trade search.</p>")
 $guideText=$guideText.Replace("Practice example · Fulgent Vessel","Example after Search · Fulgent Vessel")
@@ -63,7 +63,7 @@ foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tes
         if($file.Extension -in '.cs','.csproj','.manifest','.razor' -and $file.Name -ne 'ReferenceBindings.cs'){Copy-BuildMember $root (Join-Path $dir $file.Name)}
     }
 }
-foreach($file in @('Data\Facet.ico','Build\Test-Installed.ps1','Build\uninstaller.py','Build\Uninstall\Remove.cs',
+foreach($file in @('Data\Facet.ico','Tests\comparison-cases.json','Build\Test-Installed.ps1','Build\uninstaller.py','Build\Uninstall\Remove.cs',
     'Sidekick add-on\NuGet.Config','Sidekick add-on\Verification\Publisher.json','Sidekick add-on\Verification\Upstream.json',
     'Sidekick add-on\Build\Generator\Generator.csproj','Sidekick add-on\Build\Module.csproj.template','Sidekick add-on\Plugin\UniqueSupplement.json',
     'Sidekick add-on\Build\stage.py','Sidekick add-on\Build\package.py','Sidekick add-on\Build\vendor.py')){Copy-BuildMember $root $file}
@@ -133,6 +133,20 @@ try {
     Assert-BuildStep 'Windows desktop references'
     & $dotnet build 'Tests/Tests.csproj' --no-restore @options
     Assert-BuildStep 'desktop'
+    $comparison=Join-Path $work 'Verification\ComparisonCases.json'
+    & './Tests/bin/Release/net8.0-windows/Tests.exe' --filter-checks $comparison
+    Assert-BuildStep 'comparison checks'
+    Push-Location -LiteralPath $add
+    try {
+        $env:DOTNET_ROOT=Split-Path -LiteralPath $sdk
+        $env:DOTNET_ROOT_X64=$env:DOTNET_ROOT
+        & $sdk 'Tests/bin/Release/net10.0/Facet.Link.Tests.dll' --filter-checks $comparison
+        Assert-BuildStep 'paired comparison checks'
+    } finally {
+        Pop-Location
+        $env:DOTNET_ROOT=Split-Path -LiteralPath $dotnet
+        $env:DOTNET_ROOT_X64=$env:DOTNET_ROOT
+    }
     & './Tests/bin/Release/net8.0-windows/Tests.exe' --linked *> 'Sidekick add-on/Verification/Bridge.log'
     Assert-BuildStep 'offline linked checks'
     & $python -B -X utf8 'Sidekick add-on/Build/package.py'

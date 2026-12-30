@@ -74,6 +74,8 @@ internal sealed class FilterRenderer(IServiceProvider services): Renderer(servic
     }
     public IEnumerable<TradeFilter> Fields=>StatPlan.Flatten(Children(id).Select(x=>x.Component)
         .OfType<Sidekick.Modules.Items.Trade.Filters.Types.FilterComponent>().Select(x=>x.Filter)).Distinct();
+    internal bool Shown(string value)=>Children(id).SelectMany(node=>Nodes(node.ComponentId))
+        .Any(f=>f.FrameType==RenderTreeFrameType.Attribute&&f.AttributeName=="Value"&&Equals(f.AttributeValue,value));
     public Task Retry(){
         var editor=Children(id).Single(x=>x.Component is FiltersComponent);
         var button=Nodes(editor.ComponentId).Single(f=>f.FrameType==RenderTreeFrameType.Attribute &&

@@ -11,14 +11,16 @@ using Sidekick.Game.Parser.Trade.Requests;
 
 namespace Sidekick.Modules.Items.FacetLink;
 
-// Sidekick turns most HTTP 400s into the same exception. Read only the rejected
-// stat ID before that happens. Do not retain response text or initiate requests.
+// Inspect known trade errors before the provider generalises them. No saved
+// response text, cookies, automatic retry, or changes to the player's filters.
 internal sealed class TradeFailure : IDisposable
 {
     static readonly AsyncLocal<TradeFailure?> Pending = new();
     readonly TradeFailure? previous = Pending.Value;
     internal string? UnknownId { get; private set; }
     internal HttpStatusCode? Status { get; private set; }
+    internal bool TooComplex { get; private set; }
+    internal bool LoginHelps { get; private set; }
 
     internal TradeFailure() => Pending.Value = this;
     public void Dispose() => Pending.Value = previous;
@@ -39,13 +41,14 @@ internal sealed class TradeFailure : IDisposable
                 return response;
             scope.Status = response.StatusCode;
             scope.UnknownId = null;
+            scope.TooComplex = scope.LoginHelps = false;
             // Sidekick also buffers and reads this error. Keep it intact for its own handling.
             if (response.StatusCode == HttpStatusCode.BadRequest && response.Content.Headers.ContentLength is not > 8192)
             {
                 try
                 {
                     var text = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
-                    if (text.Length <= 8192) scope.UnknownId = Parse(text);
+                    if (text.Length <= 8192) scope.UnknownId = Parse(text,scope);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or ArgumentException)
                 {
@@ -56,7 +59,7 @@ internal sealed class TradeFailure : IDisposable
         }
     }
 
-    internal static string? Parse(string text)
+    internal static string? Parse(string text,TradeFailure? scope=null)
     {
         try
         {
@@ -65,7 +68,14 @@ internal sealed class TradeFailure : IDisposable
                 doc.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object &&
                 error.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
             {
-                var match = Regex.Match(message.GetString()!,
+                string reason=message.GetString()!.Trim();
+                if(scope!=null&&(reason.StartsWith("Query is too complex.",StringComparison.OrdinalIgnoreCase)||
+                    reason.Equals("Query is too complex",StringComparison.OrdinalIgnoreCase))){
+                    scope.TooComplex=true;
+                    scope.LoginHelps=reason.Contains("Logging in will increase this limit",StringComparison.OrdinalIgnoreCase);
+                    return null;
+                }
+                var match = Regex.Match(reason,
                     @"\AUnknown stat provided:\s*([a-z_]{1,32}\.[a-zA-Z0-9_]{1,80})\s*\z");
                 if (match.Success) return match.Groups[1].Value;
             }
@@ -74,10 +84,21 @@ internal sealed class TradeFailure : IDisposable
         return null;
     }
 
-    internal string Describe(RejectedFilter? rejected) => rejected != null
+    private string Reduce(List<TradeFilter>? fields){
+        var chosen=fields==null?[]:StatPlan.Flatten(fields).Where(f=>f.Checked).ToArray();
+        string hint=chosen.OfType<StatFilter>().Any(f=>f.Stat.Definitions.Any(d=>d.TradeIds?.Any(id=>
+            id is "explicit.stat_3484657501" or "explicit.stat_4052037485" or "explicit.stat_53045048")==true))
+            ?"Try total defences instead of separate flat rolls."
+            :chosen.OfType<StatFilter>().Any(s=>s.Stat.Text.Contains("leech",StringComparison.OrdinalIgnoreCase))
+            ?"Try one fewer leech filter."
+            :"Try fewer stat filters or clear an optional restriction under Miscellaneous.";
+        return "Too many trade filters. "+hint+(LoginHelps?" Sign in below for a higher limit.":"");
+    }
+    internal string Describe(RejectedFilter? rejected,List<TradeFilter>? fields=null) => rejected != null
         ? $"Trade rejected this filter: {rejected.Label}. Retry without it or edit your filters."
         : Status switch
         {
+            HttpStatusCode.BadRequest when TooComplex => Reduce(fields),
             HttpStatusCode.BadRequest when UnknownId != null => $"Trade rejected {UnknownId}. Review the selected modifiers.",
             HttpStatusCode.BadRequest => "Trade rejected this query. Try fewer filters or check the selected ranges.",
             HttpStatusCode.TooManyRequests => "Trade request limit reached. Wait for the limit to reset before searching again.",

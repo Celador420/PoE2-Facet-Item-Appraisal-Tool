@@ -8,8 +8,8 @@ $root=(Get-Item (Join-Path $PSScriptRoot '../..')).FullName
 $workdir=Get-Item -LiteralPath $Work
 $prior=Get-Item -LiteralPath $Previous
 # Exactly one previous release. The publisher stages new values for each candidate.
-$version='0.9.0'
-$expectedPrevious='073ba6f6c7f902c5b71808eb2204d364214dbfb6de1723b299cf3e2223e3bffd'
+$version='0.9.1'
+$expectedPrevious='8fe0d67b61aef5abe9915fa65d875be5ae24ae538ce105799bdb57161ce92027'
 if((Get-FileHash -LiteralPath $prior.FullName -Algorithm SHA256).Hash -ne $expectedPrevious){
     throw "Expected the verified Windows ZIP for Facet $version"
 }
@@ -75,7 +75,14 @@ $zip=[IO.Compression.ZipFile]::OpenRead($prior.FullName)
 try{[IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('Sidekick + Facet/Files/Facet/Facet.dll'),"$legacy/App 0.4/Facet.dll")}
 finally{$zip.Dispose()}
 $preserved=Read-FixtureTree $legacy
+$profileFixture=Join-Path $base 'Sidekick'
+foreach($file in 'sidekick.db','sidekick.db-wal','sidekick.db-shm','Browser/session.fixture'){
+    Write-SetupFixture "$profileFixture/$file" ([guid]::NewGuid().ToString())
+}
+$sessionFiles=Read-FixtureTree $profileFixture
+Invoke-SetupTrial 'Sidekick' 'outside the Sidekick profile'
 Invoke-SetupTrial 'Pair'
+Confirm-SetupTree $profileFixture $sessionFiles
 if(!(Test-Path -LiteralPath $link)){throw 'Missing sandbox Start menu link'}
 Confirm-SetupTree $target $manifest.entries
 Confirm-PrivateFixtures $target $import
@@ -105,6 +112,7 @@ Write-SetupFixture "$old/simulate-error" 'test-only'
 $earlier=Read-FixtureTree $old
 Invoke-SetupTrial 'Upgrade' 'Simulated interruption'
 Confirm-SetupTree $old $earlier
+Confirm-SetupTree $profileFixture $sessionFiles
 if(@(Get-ChildItem -LiteralPath $old -File -Recurse -Force).Count -ne $earlier.Count){throw 'Rollback left extra files'}
 Write-Host "Mid-update failure restored all $($earlier.Count) original files"
 [IO.File]::Move("$old/simulate-error","$base/simulation-complete")
@@ -145,6 +153,8 @@ foreach($repeat in @($false,$true)){
 Write-Host 'Used ticket refused. Already completed pair refused with a new ticket.'
 Confirm-SetupTree $old $manifest.entries
 Confirm-PrivateFixtures $old $private
+Confirm-SetupTree $profileFixture $sessionFiles
+Write-Host 'Sidekick profile, session fixtures and local overrides unchanged through upgrade and rollback.'
 if((Get-FileHash -LiteralPath $link).Hash -ne $shortcutHash){throw 'Unrelated shortcut replaced'}
 Write-Host "Upgrade from $version verified both components. Private files and other shortcut unchanged."
 $qaRemove=Join-Path $target 'Uninstall Facet.exe'
@@ -177,3 +187,4 @@ Confirm-SetupTree $old $manifest.entries
 if([IO.File]::ReadAllText("$base/Stock/Sidekick.exe") -ne 'original'){throw 'Changed stock fixture'}
 Confirm-SetupTree $legacy $preserved
 Write-Host 'Removal kept personal files, changed guide, independent installation and stock fixture. Matching shortcut removed.'
+Confirm-SetupTree $profileFixture $sessionFiles

@@ -41,6 +41,8 @@ internal sealed class Analyst(Catalogue c,Market m)
         var result=AnalyseCore(i,manual);
         c.Reference.AddLevels(result);
         EquipmentReview.Apply(c,result);
+        if(result.Review==null&&!i.SpecialBase&&!i.Locked&&!i.Fractured&&manual?.Alert!=true&&
+           GearComparison.GloveSummary(i,result.Reason) is { } description)result.Reason=description;
         return result;
     }
     Result AnalyseCore(Item i,Quote? manual){

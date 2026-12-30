@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.9.1** · Sidekick 2026.12.8 · Windows x64 · English game client
+**Facet 0.9.2** · Sidekick 2026.12.8 · Windows x64 · English game client
 
 Hover over an item and press **Ctrl+D** to see which modifiers work together and how well they rolled. Pick the stats you care about and click **Search** when you want listings.
 
-**[Download Facet 0.9.1 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Facet-Setup-0.9.1.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Sidekick-Facet-0.9.1-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.1) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+**[Download Facet 0.9.2 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Facet-Setup-0.9.2.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Sidekick-Facet-0.9.2-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.2) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
 
 Setup includes both Facet and its paired Sidekick. You can bind either action to a mouse side button in the tray shortcut editor.
 
@@ -24,6 +24,14 @@ Setup includes both Facet and its paired Sidekick. You can bind either action to
 3. Hover over an identified item in your inventory. Press **Ctrl+Alt+D** and wait for **Checking…** to finish. Drag the title bar to move the card. **Pin** keeps it open while you check another item.
 4. To compare listings, press **Ctrl+D**. Choose the modifiers yourself or try **Use … Facet stats** when available. Edit or undo the suggestions before pressing **Search**. Opening, resetting or changing an item sends no trade search.
 
+### Use fewer filters
+
+When the advanced copy and Sidekick agree on a local or global modifier, Facet narrows the row to that exact trade filter. Uncertain rows keep Sidekick’s choices. The optional Facet button can apply minimum Armour, Energy Shield, Evasion or weapon DPS alongside your stats. It keeps defence and DPS ranges you already enabled. **Undo** restores your previous choices.
+
+For example, on a shield with 490 Armour, 146 Energy Shield and 68% combined elemental resistance, try **392 Armour**, **131 Energy Shield** and **54% total elemental resistance**. Other shields can reach those totals with different prefixes. In the editor, **490 → 555 (20%)** means 490 on the item now and 555 projected at 20% quality.
+
+If a query is too complex, remove an optional condition or choose totals instead of several separate rolls. **Sign in for more filters** at the bottom of Items is optional. Updating the pair keeps Sidekick’s profile for your Windows user. An expired or revoked session requires another sign-in.
+
 ### Compare Ritual rewards
 
 Open **Ctrl+D → Ritual · Compare rewards** on a reward. Enter the Tribute cost shown in the game. Check the estimated Ex total for the whole stack or type your own. The panel uses eligible exchange data or a suggested Ex asking price. A listing range or a price in Divines needs a manual estimate in Ex.
@@ -31,6 +39,8 @@ Open **Ctrl+D → Ritual · Compare rewards** on a reward. Enter the Tribute cos
 For example, an estimated 4.89 Ex for a reward costing 166 Tribute is **2.95 Ex per 100 Tribute**. Click **Compare** and check the next reward. You can update or remove a row. **Clear** starts a fresh comparison. Up to 12 entries stay in memory while the app runs and expire after 20 minutes.
 
 Use this to compare value for a limited budget. Gold, deferrals and time to sell are excluded. The panel reads no screen images and spends no Tribute.
+
+If a price source is unavailable, you can still use the other sources and enter an estimate. A fresh item check can try that source again.
 
 ### When a trade filter fails
 

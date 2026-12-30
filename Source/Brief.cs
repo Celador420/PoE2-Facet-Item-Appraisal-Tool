@@ -32,7 +32,7 @@ internal static partial class Cards
             metrics[0]=metrics[0] with {Hint=metrics[0].Hint+" · inferred"};
         var basis=BasisFor(r);
         var brief=new Brief(r.Item.Identity,Kind(r.Item),r.Title,r.Reason,tone,stats,metrics,filters??[],warning,link?.Properties.ToArray(),basis,link?.Totals.ToArray(),
-            Gear:ReviewInfo(r),
+            Gear:ReviewInfo(r),Resolved:GearComparison.Resolved(r.Item),
             ExchangeEx:r.Item.Family is "Currency" or "Augment" && !r.Price.Disputed && r.Price.ForgeAt==0 &&
                 r.Price.Ex is >0 and <=1_000_000_000 ? (decimal)r.Price.Ex.Value : null,
             Units:Max(1,r.Item.Stack),

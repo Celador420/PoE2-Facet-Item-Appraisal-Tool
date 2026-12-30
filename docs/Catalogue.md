@@ -1,4 +1,4 @@
-# Game data for Facet 0.9.1
+# Game data for Facet 0.9.2
 
 The catalogue uses [ExileData 1.0.1.2.2](https://data.exiledata.dev/poe2/1.0.1.2.2/poe2-1.0.1.2.2.zip), SHA-256 `2dc206549f9a11f98aa30991bbe261e3d0f60734cb5ff918a2510238d1e86620`. The [1.0.1 patch notes](https://pathofexile2.com/community/post/24252) and the current export informed the review.
 

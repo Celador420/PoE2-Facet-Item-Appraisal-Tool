@@ -70,6 +70,8 @@ def build(work,source,old_zip,v,sk,notice,tools,total):
     notice('Building and testing the paired Windows package')
     invoke(work,source,'Build.log',pwsh+[source/'Build-Local.ps1','-Kit',inputs,'-Output',out,'-Portable'],3600)
     assert_log(work/'Build.log','Verified installer','Verified portable package','Verified the local build')
+    assert_log(work/'Build.log','Facet comparison checks passed:', 'Paired comparison checks passed:',
+               'Ritual cache checks passed.')
     share,=list((out/'Verification').glob('Share-*'))
     evidence=share/'Verification'
     assert_log(evidence/'File checks.txt','954 release files identical','Nine regression reports reproduced')
@@ -87,7 +89,8 @@ def build(work,source,old_zip,v,sk,notice,tools,total):
     invoke(work,out,'Upgrade.log',pwsh+[out/'Build/Setup/Test-Setup.ps1','-Work',share,
            '-Scratch',work/'QA','-Previous',old_zip],1800)
     assert_log(work/'Upgrade.log','Fresh install verified','Mid-update failure restored',
-               'Resumed a partially applied upgrade','Already completed pair refused','Upgrade from ','Removal kept personal files')
+               'Resumed a partially applied upgrade','Already completed pair refused','Upgrade from ','Removal kept personal files',
+               'Sidekick profile, session fixtures and local overrides unchanged')
     notice('Replaying the update through the client without installing it')
     fixture=work/'Replay'
     replay(v,sk,fixture,assets)

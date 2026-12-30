@@ -46,7 +46,7 @@ public sealed class StatPlan
                 _=>0
             };
             if(control==null||!double.IsFinite(actual)||min<=0||min>actual+1||min<actual*.60)return false;
-            if(!control.Checked)changes.Add((control,min));
+            changes.Add((control,min));
         }
         totals.AddRange(changes);
         return true;
@@ -60,6 +60,60 @@ public sealed class StatPlan
         fields=all.Where(f=>f is StatFilter or PseudoFilter).ToArray();
         chosen=choices;
         groups=all.OfType<ExpandableFilter>().Where(g=>Flatten(g.Filters).Any(x=>choices.Any(c=>c.Filter==x))).ToArray();
+    }
+    // Each pair has been checked against the ordinary PoE 2 pools and trade definitions.
+    // Never choose an ID just because it comes first or the item has an armour property.
+    private static readonly (string Local,string Global)[] LocalPairs=[
+        ("3484657501","809229260"), ("4052037485","3489782002"), ("53045048","2144192055"),
+        ("1062208444","2866361420"), ("124859000","2106365538"),
+        ("691932474","803737631"), ("210067635","681332047"), ("2375316951","587431675")
+    ];
+    // Collapse identical text only when Facet matched the exact base, tier, affix and value,
+    // and Sidekick independently supplied exactly the known pair. Keep the original Stat
+    // and shared definitions intact. This also covers rows outside the suggested comparison.
+    internal static bool ResolveRolls(Item item,List<TradeFilter> filters,Brief answer){
+        if(answer.Caution!=null||answer.Resolved is not {Length:>0 and <=12} rolls||
+           answer.Basis is not {Limit:null,Jewel:false,Catalyst:false} basis||item.Game!=GameType.Poe2||
+           item.Properties.Unidentified||item.Properties.Rarity is not (Rarity.Rare or Rarity.Magic)||
+           item.Properties.Rarity.ToString()!=basis.Rarity||item.TradeItem?.Type!=basis.Base||
+           string.IsNullOrEmpty(basis.Base)||item.Properties.Rarity==Rarity.Rare&&(item.Type!=basis.Base||item.Name!=answer.Name))return false;
+        if(basis.State is not {} state||state.Corrupted!=item.Properties.Corrupted||state.Fractured!=item.Properties.Fractured||
+           state.Desecrated!=item.Properties.Desecrated||item.Properties.TwiceCorrupted||item.Properties.Mirrored||
+           state.Ward!=item.Properties.RunicWard||state.HasRunes!=item.Stats.Any(s=>s.Category==StatCategory.Rune))return false;
+        var changed=false;
+        var all=Flatten(filters).OfType<StatFilter>().ToArray();
+        void Visit(List<TradeFilter> list){
+            for(int k=0;k<list.Count;k++){
+                if(list[k] is ExpandableFilter group){Visit(group.Filters);continue;}
+                if(list[k] is not StatFilter row||row.Stat is not {Category:StatCategory.Explicit,HasTradeSupport:true} s||
+                   s.Values is not [var value]||!double.IsFinite(value)||value<=0||s.Definitions.Count==0||
+                   s.Definitions.Any(d=>d.MatchedFuzzily||d.Negate)||string.IsNullOrWhiteSpace(s.Text))continue;
+                var ids=s.Definitions.SelectMany(d=>d.TradeIds??[]).Where(id=>id.StartsWith("explicit.",StringComparison.Ordinal)).ToHashSet();
+                if(ids.Count!=2||!LocalPairs.Any(pair=>ids.Contains("explicit.stat_"+pair.Local)&&ids.Contains("explicit.stat_"+pair.Global)))continue;
+                var matches=rolls.Where(r=>r.Value==value&&ids.Contains(r.StatId)&&
+                    string.Equals(r.Label.Trim(),s.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToArray();
+                if(matches.Length!=1||all.Count(other=>other.Stat.Category==s.Category&&
+                    other.Stat.Definitions.Any(d=>d.TradeIds?.Contains(matches[0].StatId)==true))!=1)continue;
+                var id=matches[0].StatId;
+                var defs=s.Definitions.Where(d=>d.TradeIds?.Contains(id)==true).ToArray();
+                if(defs.Length!=1)continue;
+                var def=defs[0];
+                var copy=new Stat(s.Category,s.Text){
+                    BlockIndex=s.BlockIndex,LineIndex=s.LineIndex,Values=[..s.Values],
+                    Definitions=[new(){Text=def.Text,TradeIds=[id],Value=def.Value,Lines=def.Lines}]
+                };
+                var exact=new StatFilter(copy,item.Game){Checked=true,Min=row.Min,Max=row.Max,UsePrimaryCategory=row.UsePrimaryCategory};
+                var query=new Query();
+                exact.PrepareTradeRequest(query,item);
+                if(query.Stats is not [{Type:StatType.And,Filters:[var term]}]||term.Id!=id||
+                   term.Value?.Min!=row.Min||term.Value?.Max!=row.Max)continue;
+                exact.Checked=row.Checked;
+                list[k]=exact;
+                changed=true;
+            }
+        }
+        Visit(filters);
+        return changed;
     }
     // The same wording may exist as an equipment stat and a Sanctum stat.
     // A replacement belongs only to this relic's editor, never to the shared
@@ -141,7 +195,12 @@ public sealed class StatPlan
         if(!s.HasTradeSupport||s.Category!=(relic?StatCategory.Sanctum:StatCategory.Explicit)||s.Definitions.Count==0||
            s.Definitions.Any(d=>d.MatchedFuzzily||d.TradeIds?.Any(t=>t.Contains('#'))==true))return false;
         if(!s.Definitions.Any(d=>d.TradeIds?.Contains(cue.StatId)==true))return false;
-        if((cue.Minimum!=null||cue.Maximum!=null)&&(!s.HasValues||s.Values.Count!=1&&!(nativeRange&&s.Values.Count==2&&s.Text==cue.Label&&s.Text.StartsWith("Adds ",StringComparison.OrdinalIgnoreCase))))return false;
+        var added=s.Values is [>0,>0]&&s.Values[1]>=s.Values[0]&&
+            s.Text.StartsWith("Adds ",StringComparison.OrdinalIgnoreCase)&&
+            string.Equals(s.Text.Trim(),cue.Label.Trim(),StringComparison.OrdinalIgnoreCase)&&
+            (nativeRange||item.ItemClass?.Type==ItemClass.Gloves&&s.Text.EndsWith(" damage to Attacks",StringComparison.OrdinalIgnoreCase)&&
+                cue.Maximum==null&&cue.Minimum==Math.Round(s.AverageValue*.90,2));
+        if((cue.Minimum!=null||cue.Maximum!=null)&&(!s.HasValues||s.Values.Count!=1&&!added))return false;
         var probe=new StatFilter(s,item.Game){Checked=true,Min=cue.Minimum,Max=cue.Maximum};
         var q=new Query();
         probe.PrepareTradeRequest(q,item);
@@ -217,6 +276,8 @@ public sealed class StatPlan
             foreach(var x in pseudos){x.f.Min=x.Min;x.f.Max=x.Max;}
         };
         foreach(var (f,min) in totals){
+            // A player can enable or edit a range while the brief is still arriving.
+            if(f.Checked)continue;
             if(f is IntPropertyFilter i){i.Min=min;i.Max=null;}
             if(f is DoublePropertyFilter d){d.Min=min;d.Max=null;}
             f.Checked=true;

@@ -53,6 +53,7 @@ internal static class SmartSearch
             return plan is {Count:1};
         }
         if(basis.Rarity=="Normal")return Same(basis.Base,item.TradeItem?.Type)&&item.Properties.ItemLevel>0;
+        StatPlan.ResolveRolls(item,filters,raw);
         adjusted=StatPlan.ForItem(item,raw);
         plan=StatPlan.Create(item,filters,adjusted,editor:false);
         return plan is {Count:>0}&&plan.IncludeTotals(filters,adjusted);
