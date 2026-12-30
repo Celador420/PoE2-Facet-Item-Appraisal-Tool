@@ -1,17 +1,17 @@
-# Build Facet 0.9.2
+# Build Facet 0.9.3
 
-These steps are for developers rebuilding the paired app. Test upgrades from the **immediately preceding version only**. For 0.9.2 use the [0.9.1 Windows ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Sidekick-Facet-0.9.1-SK2026.12.8-Windows-x64.zip). The test verifies its SHA-256 before use.
+These steps are for developers rebuilding the paired app. Test upgrades from the **immediately preceding version only**. For 0.9.3 use the [0.9.2 Windows ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Sidekick-Facet-0.9.2-SK2026.12.8-Windows-x64.zip). The test verifies its SHA-256 before use.
 
 ## Prepare a clean checkout
 
-Download [Source-Facet-0.9.2-build-inputs.zip](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Source-Facet-0.9.2-build-inputs.zip) and compare it with the [published checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Verification-SHA256SUMS.txt). The expected SHA-256 is pinned in [Restore-Inputs.ps1](../Restore-Inputs.ps1). The previous [public 0.9.1 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.1/Verification-SHA256SUMS.txt) identify the original Windows ZIP used for upgrade tests. Keep test copies and working directories private.
+Download [Source-Facet-0.9.3-build-inputs.zip](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Source-Facet-0.9.3-build-inputs.zip) and compare it with the [published checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Verification-SHA256SUMS.txt). The expected SHA-256 is pinned in [Restore-Inputs.ps1](../Restore-Inputs.ps1). The previous [public 0.9.2 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Verification-SHA256SUMS.txt) identify the original Windows ZIP used for upgrade tests. Keep test copies and working directories private.
 
 Use Windows x64, PowerShell 7, a Microsoft-signed .NET 8 SDK with the Windows Desktop targeting pack and runtime, and 64-bit CPython 3.11 or newer from the Python Software Foundation. The portable tests also use Node.js with built-in WebSocket support, Microsoft Edge and the Microsoft C# compiler supplied with the Windows .NET Framework. Use short paths and fresh directories outside the checkout.
 
 From the root of the checkout in PowerShell, point the first command at the downloaded kit ZIP.
 
 ```powershell
-.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Source-Facet-0.9.2-build-inputs.zip" -Destination 'D:\FacetInputs'
+.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Source-Facet-0.9.3-build-inputs.zip" -Destination 'D:\FacetInputs'
 .\Build-Local.ps1 -Kit 'D:\FacetInputs' -Output 'D:\FacetBuild' -Portable
 ```
 
@@ -26,7 +26,7 @@ The [input inventory](../build-inputs.json) pins every file by SHA-256. It inclu
 
 ## Find the output
 
-- With `-Portable`, **Facet-Setup-0.9.2.exe** and the verified player ZIP appear at the top of the output folder. The installer embeds the exact tested ZIP. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
+- With `-Portable`, **Facet-Setup-0.9.3.exe** and the verified player ZIP appear at the top of the output folder. The installer embeds the exact tested ZIP. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
 - Omit `-Portable` to build only the local development edition and run its integration checks. Read **Sidekick add-on/Verification/Bridge.log** and **Verification/App SHA256.txt** in the output.
 - The build also runs the two comparison suites on synthetic copies. They use the native editor and request serializer with local test handlers, isolate competing price reads and render the sign-in controls with a simulated session. No player account is needed. The installer tests exercise profile preservation with disposable fixtures.
 - After exiting other copies, run `& 'D:\FacetBuild\App 0.4\Facet.exe' --sidekick` to launch the paired development edition. The historical **App 0.4** folder keeps older launchers working.
@@ -68,7 +68,7 @@ The release installer supports `--verify` to check its embedded ZIP without inst
 
 ```powershell
 $work = (Get-Item 'D:\FacetBuild\Verification\Share-*').FullName
-& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA' -Previous 'D:\Checks\Sidekick-Facet-0.9.1-SK2026.12.8-Windows-x64.zip'
+& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA' -Previous 'D:\Checks\Sidekick-Facet-0.9.2-SK2026.12.8-Windows-x64.zip'
 ```
 
 ## Verify paired updates
@@ -107,6 +107,8 @@ See [catalogue verification](Catalogue.md) for the independent game version chec
 
 - **Source/PairSettings.cs**, **Source/SideButtons.cs** and **Source/Tray.cs** control shortcuts and window lifetime.
 - **Source/GearComparison.cs** ranks useful benefits. **Source/EffectiveStats.cs** is shared with the paired module to verify combined totals.
+- **Source/TradeFamily.cs** defines the reviewed candidate sets. **Sidekick add-on/Plugin/TradeRows.cs** verifies the item and the native query before replacing a filter. The desktop filter suite checks the full catalogue, and **Sidekick add-on/Tests/FamilyChecks.cs** checks the native serialization. Review any new labels, changed candidate IDs and spelling aliases before accepting a new pairing.
+- Keep the comparison tests for Runeforged armour and catalyst jewellery. Runeforged items require the tagged base, a matching positive Ward value and the same rune state. For catalysts, match the quality line in the copy since the ordinary quality field can read zero. Only an unchanged roll with its original printed range can qualify. Changing the selected range, removing a checked modifier or inferring a pre-catalyst value would invalidate the comparison.
 - **Source/PairControl.cs** and **Source/LinkWire.cs** define messages between the two processes.
 - **Sidekick add-on/Plugin/StatPlan.cs** and **SmartSearch.cs** choose the comparison filters and run the eligible search.
 - **Sidekick add-on/Plugin/AskEvidence.cs** and **Similarity.cs** separate suggested prices from weaker listing ranges.

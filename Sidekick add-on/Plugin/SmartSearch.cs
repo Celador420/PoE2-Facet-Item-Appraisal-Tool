@@ -29,6 +29,7 @@ internal static class SmartSearch
         Append(await stats.GetFilters(item));
         Append(await pseudo.GetFilters(item));
         Append(await trade.GetFilters(item));
+        StatPlan.ComparisonDefaults(item,filters);
         StatPlan.ResolveClassStats(item,filters);
         return filters;
     }

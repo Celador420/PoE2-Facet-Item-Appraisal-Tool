@@ -25,7 +25,8 @@ internal sealed partial class Market
     internal string? PublicBuild=>FreshStamp?.Version;
     // See docs/Catalogue.md. Only whitelist checked pairs, never a version prefix.
     internal static bool Compatible(string local,string active)=>local==active||
-        local=="1.0.0.5.2"&&active=="1.0.0.5.3";
+        local=="1.0.0.5.2"&&active=="1.0.0.5.3"||
+        local=="1.0.1.2.2"&&active=="1.0.1.2.3";
     internal bool VersionChanged(string local)=>PublicBuild is string active&&!Compatible(local,active);
     internal string VersionStatus(string local){
         if(FreshStamp is not {} stamp)return "Local game data "+local+" · latest build unconfirmed";

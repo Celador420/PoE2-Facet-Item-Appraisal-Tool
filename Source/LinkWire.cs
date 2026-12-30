@@ -56,8 +56,11 @@ public sealed record ExchangeInfo(string League,long Hour,ExchangeRate[] Rates,b
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ForgeConflict=false);
 // Exact ordinary affixes are independent of which comparisons the player might choose.
 public sealed record ResolvedRoll(string Label,string StatId,double Value);
+// A row match can be safe even when the item has no automatic pricing recipe.
+public sealed record RollIdentity(string Base,string Kind,string Rarity,int Level,bool Corrupted,bool Fractured,
+    bool Desecrated,bool Runes,int Ward,string? CatalystLine=null);
 public sealed record Brief(string Name,string Meta,string Title,string Reason,string Tone,string Stats,
-    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null,ResolvedRoll[]? Resolved=null)
+    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null,ResolvedRoll[]? Resolved=null,RollIdentity? Identity=null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool CanCompare=>Caution==null&&Metrics.Length==4&&Basis is {Limit:null,Base.Length:>0} basis&&

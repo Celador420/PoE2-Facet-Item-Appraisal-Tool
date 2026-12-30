@@ -7,6 +7,7 @@ using Sidekick.Apis.Poe.Trade.Clients;
 using Sidekick.Game;
 using Sidekick.Game.Parser.Filters.Types;
 using Sidekick.Game.Parser.Items;
+using Sidekick.Game.Parser.Properties.Definitions;
 using Sidekick.Game.Parser.Trade.Requests;
 
 namespace Sidekick.Modules.Items.FacetLink;
@@ -89,10 +90,14 @@ internal sealed class TradeFailure : IDisposable
         string hint=chosen.OfType<StatFilter>().Any(f=>f.Stat.Definitions.Any(d=>d.TradeIds?.Any(id=>
             id is "explicit.stat_3484657501" or "explicit.stat_4052037485" or "explicit.stat_53045048")==true))
             ?"Try total defences instead of separate flat rolls."
+            :chosen.OfType<ItemLevelFilter>().Any()
+            ?"Try clearing Item Level if you only need the rolled stats."
             :chosen.OfType<StatFilter>().Any(s=>s.Stat.Text.Contains("leech",StringComparison.OrdinalIgnoreCase))
             ?"Try one fewer leech filter."
             :"Try fewer stat filters or clear an optional restriction under Miscellaneous.";
-        return "Too many trade filters. "+hint+(LoginHelps?" Sign in below for a higher limit.":"");
+        // The server can send the same hint to a signed-in player. The view
+        // checks Sidekick's current state separately and follows any changes.
+        return "Too many trade filters. "+hint;
     }
     internal string Describe(RejectedFilter? rejected,List<TradeFilter>? fields=null) => rejected != null
         ? $"Trade rejected this filter: {rejected.Label}. Retry without it or edit your filters."

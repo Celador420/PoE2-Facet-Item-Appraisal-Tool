@@ -5,23 +5,111 @@ namespace Facet;
 // Keep the full set of affixes in the editor. Only the initial query is reduced.
 internal static class GearComparison
 {
-    // Require an independent base-pool match from Resolver, including the tier,
-    // affix name and linked rolls. A merged copy or a special affix is insufficient.
+    internal static RollIdentity Identity(Item i)=>new(i.Base,i.Kind,i.Rarity,i.Level,i.Corrupted,i.Fractured,
+        i.Explicits.Any(m=>m.Source=="desecrated"),i.Mods.Any(m=>m.Source=="rune"),i.Ward,CatalystLine(i));
+
+    // Sidekick does not count catalyst quality in its ordinary quality field.
+    // Keep the actual quality header for the comparison with its parsed copy.
+    private static string? CatalystLine(Item i){
+        if(!i.Augmented||i.Kind is not ("Ring" or "Amulet")||i.Quality is <1 or >20)return null;
+        var headers=i.Original.Split('\n').Where(x=>x.StartsWith("Quality (",StringComparison.Ordinal)).ToArray();
+        return headers is [var header]&&Regex.IsMatch(header,@"^Quality \([a-zA-Z, ]{1,64} Modifiers\): \+"+
+            i.Quality.ToString(Inv)+@"% \(augmented\)$")?header:null;
+    }
+
+    // One proof per matching English stat. No suggested threshold,
+    // DPS, price or class heuristic can substitute for the base pool and roll.
     internal static ResolvedRoll[]? Resolved(Item i){
-        if(!i.Advanced||i.Partial||i.Russian||i.Augmented||i.SpecialBase||i.Unidentified||
-           i.BaseInfo==null||i.Level<=0||i.Rarity is not ("Rare" or "Magic")||i.Jewel)return null;
+        if(!i.Advanced||i.Partial||i.Russian||i.Unidentified||
+           i.BaseInfo==null||i.BaseInfo.Sub=="Radius"||i.Level<=0||i.Mirrored||i.Sanctified||i.Unmodifiable||
+           i.Rarity is not ("Rare" or "Magic" or "Unique"))return null;
+        if(i.SpecialBase&&(!i.Runeforged||!i.BaseInfo.Tags.Contains("runeforged")||i.Unique||i.Augmented))return null;
+        if(i.Augmented&&(i.Rarity!="Rare"||CatalystLine(i)==null||
+           !i.Explicits.Any(m=>m.Header.EndsWith(" — "+i.Quality.ToString(Inv)+"% Increased",StringComparison.Ordinal))))return null;
+        if(i.Unique)return UniqueRows(i);
         var lines=i.Explicits.SelectMany(m=>m.Lines.Select(l=>(m,l))).ToArray();
-        var picks=lines.Where(x=>x.m is {Clear:true,Special:false,Legacy:false,Source:"explicit",
-                Def.Kind:"Item",PrintedTier:>0}&&x.m.Name.Length>0&&x.m.Header.Contains("\""+x.m.Name+"\"",StringComparison.Ordinal)&&
-                x.m.PrintedTier==x.m.Tier&&
-                !x.l.Conditional&&!x.l.OutOfRange&&x.l.TradeSign is not -1&&
-                x.l.Values is [{Value:>0}]&&x.l.TradeId.StartsWith("explicit.stat_",StringComparison.Ordinal)&&
-                lines.Count(y=>y.l.Shape==x.l.Shape)==1&&
-                x.l.Shape is "# to armour" or "# to maximum energy shield" or "# to evasion rating" or
-                  "#% increased armour" or "#% increased evasion rating" or
-                  "# to accuracy rating" or "#% increased attack speed" or "#% increased critical hit chance")
-            .Select(x=>new ResolvedRoll(x.l.Display,x.l.TradeId,x.l.Values[0].Value)).ToArray();
-        return picks.Length==0?null:picks;
+        var verified=new List<StatLine>();
+        foreach(var (m,l) in lines){
+            if(m is not {Clear:true,Special:false,Legacy:false,Source:"explicit",Def.Kind:"Item" or "Charm" or "Jewel"}||
+                m.Name.Length==0||!m.Header.Contains("\""+m.Name+"\"",StringComparison.Ordinal)||
+                m.Def.Level>i.Level||m.Def.Kind=="Charm"&&i.Kind!="Charm"||m.Def.Kind=="Jewel"&&!i.Jewel||
+                (m.TierCount==1 ? m.PrintedTier is >1 : m.PrintedTier is not >0||m.PrintedTier!=m.Tier)||
+                l.Conditional||l.OutOfRange||l.TradeSign==-1||l.Values is not [{Value:>0}])continue;
+            // Resolve only original, unscaled intervals on these items. Never
+            // guess the raw value of an enhanced roll or change its minimum.
+            if((i.Augmented||i.SpecialBase)&&(m.Header.Contains('%')||l.Tag!=""||
+               !Regex.IsMatch(l.Raw,@"\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)")||
+               m.Def.Patterns.Count(p=>p.Fits(l))!=1))continue;
+            var exact=l.Terms.Any(t=>!t.Negate&&t.Trade.TryGetValue("explicit",out var ids)&&
+                ids.Contains(l.TradeId)&&TradeFamily.Match(t.Ref,ids.ToHashSet())!=null);
+            if(exact)verified.Add(l);
+        }
+        var picks=new List<ResolvedRoll>();
+        foreach(var group in verified.GroupBy(l=>l.Shape)){
+            var parts=group.ToArray();
+            if(parts.Length!=lines.Count(x=>x.l.Shape==group.Key)||parts.Any(l=>l.TradeId!=parts[0].TradeId))continue;
+            if(parts is [var single]){
+                picks.Add(new(single.Display,single.TradeId,single.Values[0].Value));
+                continue;
+            }
+            // An advanced copy can expose two or three contributions that the
+            // editor sums into one line. Accept only independently matched,
+            // additive integer rolls with identical wording and ID. Sidekick
+            // must still present exactly one row with precisely that sum.
+            if(parts.Length>3||parts.Any(l=>l.Values[0].Value%1!=0)||
+               !group.Key.StartsWith("# to ")&&!group.Key.StartsWith("#% increased "))continue;
+            var masks=parts.Select(l=>Regex.Replace(l.Display,@"^\+?\d+",m=>m.Value.StartsWith('+')?"+#":"#")).Distinct().ToArray();
+            if(masks is not [var mask]||mask.Count(c=>c=='#')!=1)continue;
+            var total=parts.Sum(l=>l.Values[0].Value);
+            picks.Add(new(mask.Replace("#",total.ToString(Inv)),parts[0].TradeId,total));
+        }
+        return picks.Count==0?null:picks.ToArray();
+    }
+
+    // Fixed uniques have no ordinary tier. Match the full catalogue entry
+    // and its actual roll interval first. Never transfer a rare base's pool
+    // to a unique. In particular a 52–59 staff affix uses the wand trade ID.
+    private static ResolvedRoll[]? UniqueRows(Item i){
+        if(i.UniqueInfo is not {Variable:false} info||i.IncompleteUnique||i.Locked||i.Jewel||i.Variant!=null)return null;
+        var rows=i.Mods.Where(m=>m.Source=="unique"&&m.Clear&&m.Issue=="").SelectMany(m=>m.Lines).ToArray();
+        var result=new List<ResolvedRoll>();
+        var templates=info.Lines.Select(x=>new Pattern(x)).ToArray();
+        foreach(var l in rows){
+            if(l.Conditional||l.OutOfRange||l.TradeSign==-1||l.Values is not [{Value:>0}]||
+               rows.Count(y=>y.Shape==l.Shape)!=1||templates.Count(p=>p.Fits(l))!=1)continue;
+            var kind=i.Kind;
+            bool defence=kind is "Body Armour" or "Boots" or "Helmet" or "Gloves" or "Shield" or "Focus";
+            bool accessory=kind is "Amulet" or "Ring" or "Belt" or "Quiver";
+            bool weapon=i.BaseInfo!.Weapon&&kind is not ("Sceptre" or "Staff" or "Wand");
+            var id=l.Shape switch{
+                "# to spirit"=>"3981240776",
+                "#% increased evasion rating" when defence||accessory=>defence?"124859000":"2106365538",
+                "#% increased armour" when defence||accessory=>defence?"1062208444":"2866361420",
+                "# to armour" when defence||accessory=>defence?"3484657501":"809229260",
+                "# to evasion rating" when defence||accessory=>defence?"53045048":"2144192055",
+                "# to maximum energy shield" when defence||accessory=>defence?"4052037485":"3489782002",
+                "#% increased block chance" when kind=="Shield"=>"2481353198",
+                "has # charm slot" or "has # charm slots" when kind=="Belt"=>"2582079000",
+                "#% increased duration" when kind=="Flask"=>"1256719186",
+                "#% increased duration" when kind=="Charm"=>"2541588185",
+                "#% increased spirit" when kind=="Sceptre"=>"3984865854",
+                "#% increased rarity of items found" when i.Name!="Gravebind"=>"3917489142",
+                "# to accuracy rating" when weapon||defence||accessory=>weapon?"691932474":"803737631",
+                "# to all attributes"=>"1379411836",
+                "#% increased attack speed" when weapon||defence||accessory=>weapon?"210067635":"681332047",
+                "# to maximum runic ward" when kind=="Shield"=>"774059442",
+                "#% increased critical hit chance" when weapon||defence||accessory=>weapon?"2375316951":"587431675",
+                "#% more spell damage" when kind=="Focus"=>"3217704906",
+                "#% more spell damage" when kind=="Staff"&&i.Name=="Dusk Vigil"&&i.Base=="Ashen Staff"=>"586295982",
+                "#% more spell damage" when kind=="Staff"=>"2886964002",
+                "#% more spell damage" when kind=="Wand"=>"586295982",
+                "#% more spell fire damage" when kind=="Staff"=>"2819922232",
+                "#% more spell fire damage" when kind=="Wand"=>"1727490735",
+                _=>null
+            };
+            if(id!=null)result.Add(new(l.Display,TradeFamily.Prefix+id,l.Values[0].Value));
+        }
+        return result.Count==0?null:result.ToArray();
     }
     static bool AddedAttack(StatLine l)=>l.Shape is "adds # to # lightning damage to attacks" or
         "adds # to # fire damage to attacks" or "adds # to # cold damage to attacks" or

@@ -233,9 +233,9 @@ internal static partial class Check {
             Is(requests.Count==2&&view.ItemTradeResult==null,"quick and visible scopes independent");
             foreach(var q in requests){
                 var terms=q.Stats.SelectMany(g=>g.Filters).ToList();
-                // Sidekick has two alternative identifiers for the single attack speed row.
-                Is(q.Stats.Count==2&&terms.Count==3&&q.Stats.Any(g=>g.Type==Sidekick.Game.Parser.Trade.Requests.Filters.StatType.Count&&g.Value?.Min==1&&
-                    g.Filters.Count==2&&g.Filters.All(t=>t.Value?.Min==4&&t.Id is "explicit.stat_210067635" or "explicit.stat_681332047"))&&pair.Focus.All(c=>terms.Any(f=>f.Id==c.StatId&&f.Value?.Min==c.Minimum&&f.Value?.Max==c.Maximum)),
+                // A verified jewel roll must never bring along the weapon-local alternative.
+                Is(q.Stats.Count==1&&terms.Count==2&&q.Stats[0].Type==Sidekick.Game.Parser.Trade.Requests.Filters.StatType.And&&
+                    terms.Any(t=>t.Value?.Min==4&&t.Id=="explicit.stat_681332047")&&pair.Focus.All(c=>terms.Any(f=>f.Id==c.StatId&&f.Value?.Min==c.Minimum&&f.Value?.Max==c.Maximum)),
                     "only attack damage and attack speed, no Shades");
             }
             await ManualEditor(services,subject,pair,"linked");

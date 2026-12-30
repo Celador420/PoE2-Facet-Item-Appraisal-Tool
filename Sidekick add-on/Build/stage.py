@@ -130,6 +130,7 @@ if '--baseline' not in sys.argv:
         if p.suffix in ('.cs','.razor'):
             shutil.copyfile(p,extra/p.name)
     shutil.copyfile(root.parent/'Source/LinkWire.cs',extra/'LinkWire.cs')
+    shutil.copyfile(root.parent/'Source/TradeFamily.cs',extra/'TradeFamily.cs')
     shutil.copyfile(root.parent/'Source/EffectiveStats.cs',extra/'EffectiveStats.cs')
     shutil.copyfile(root.parent/'Source/PairControl.cs',extra/'PairControl.cs')
     edit('Keybinds/PriceCheckItemKeybindHandler.cs','await settingsService.GetStringAsync(SettingKeys.KeyOpenPriceCheck)',
@@ -252,10 +253,12 @@ if '--baseline' not in sys.argv:
         StateHasChanged();''')
     # Preserve the public Sidekick entry point. Tie both awaits to the current
     # result list so a late search or fetch cannot affect another item's view.
-    edit(svc,'    public void Clear()\n    {','''    public void Clear() => Clear(false);
+    edit(svc,'    public void Clear()\n    {','''    internal bool LimitMentionsLogin { get; private set; }
+    public void Clear() => Clear(false);
 
     private void Clear(bool loading)
     {
+        LimitMentionsLogin = false;
         IsLoading = loading;''')
     source=(dest/svc).read_text('utf-8')
     start=source.index('    public async Task SearchItems(')
@@ -292,6 +295,7 @@ if '--baseline' not in sys.argv:
             if (!ReferenceEquals(owner, TradeItems)) return;
             if (current == null)
                 Rejected = FacetLink.RejectedFilter.Match(item, filters, failure.UnknownId);
+            LimitMentionsLogin = failure.TooComplex && failure.LoginHelps;
             ResultError = failure.Describe(Rejected, filters);
         }
         if (!ReferenceEquals(owner, TradeItems)) return;
@@ -313,7 +317,11 @@ if '--baseline' not in sys.argv:
         }''')
     edit('Trade/TradeResult.razor','else if (TradeService.ItemTradeResult == null)','''else if (TradeService.ItemTradeResult == null && TradeService.ResultError != null)
 {
-    <AlertError>@TradeService.ResultError</AlertError>
+    <AlertError>@TradeService.ResultError@if (TradeService.LimitMentionsLogin)
+        {
+            <Sidekick.Modules.Items.FacetLink.FilterLoginHint />
+        }
+    </AlertError>
 }
 else if (TradeService.ItemTradeResult == null)''')
     edit('Trade/Items/ItemsResult.razor','else if (!FullyLoaded)','else if (!FullyLoaded && TradeService.ResultError == null)')

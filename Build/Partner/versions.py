@@ -89,16 +89,15 @@ def notes(v,sk,oldsk,feature):
     setup,portable,kit,checks=filenames(v,sk)
     labels=asset_labels(v,sk)
     link=f'{PUBLIC}/releases/download/v{v}/'
-    change=('**Simpler searches.** When both parsers agree on an ordinary local or global roll, the editor sends one matching filter. '
-            'The optional Facet button also applies compatible defence or DPS minimums. You can edit or undo them before Search. '
-            'Glove comparisons can use average added damage and Dexterity. Physical leech no longer inflates the attack rating.'
+    change=('**Fewer trade filters.** The paired editor and quick check share rules for all 27 ambiguous modifier labels in this catalogue. '
+            'For example, a verified jewel block roll no longer includes the shield alternative. '
+            'Uncertain matches keep their original choices.'
             if feature else
             'This release refreshes the paired Sidekick integration and rechecks exact unique names and bases.')
-    details=('**Search limits.** If Trade considers a query too complex, Facet suggests what to simplify. '
-             'Use **Sign in for more filters** at the bottom of the Items window if you want a higher limit. '
-             'Updates leave the Sidekick profile and existing session in place. Expired sessions still need a new sign-in.\n\n'
-             '**Ritual and prices.** A busy poe.ninja cache leaves the rest of the item window usable. '
-             'Repeated views of the same check share one Scout history request. The supplementary catalogue now covers Fidelio.'
+    details=('**Search defaults.** Split, Desecrated and Fractured start at **Any**. Corrupted and Mirrored keep their usual behaviour. '
+             'Saved preferences and manual choices still apply. Ctrl+D waits for you to press **Search**.\n\n'
+             '**Comparisons.** A two-roll magic charm can use both verified rolls in one optional comparison. '
+             'Resolved stats keep their connection to the original item for pricing. The search limit message only suggests signing in when you are signed out.'
              if feature else 'The paired catalogue has been checked against the native Sidekick parser and trade requests.')
     return f"""## Facet {v} for Windows x64
 
@@ -131,5 +130,5 @@ def describe(directory, v, sk, oldsk, feature):
     labels=asset_labels(v,sk)
     assets={name:{'sha256':sha(directory/name),'size':(directory/name).stat().st_size,
                   'label':labels[name]} for name in names}
-    return dict(title=f'Facet {v} · '+('Simpler trade filters' if feature else f'Sidekick {sk}'),
+    return dict(title=f'Facet {v} · '+('Fewer trade filters' if feature else f'Sidekick {sk}'),
                 body=notes(v,sk,oldsk,feature),assets=assets)

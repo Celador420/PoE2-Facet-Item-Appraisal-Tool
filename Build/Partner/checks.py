@@ -71,6 +71,7 @@ def build(work,source,old_zip,v,sk,notice,tools,total):
     invoke(work,source,'Build.log',pwsh+[source/'Build-Local.ps1','-Kit',inputs,'-Output',out,'-Portable'],3600)
     assert_log(work/'Build.log','Verified installer','Verified portable package','Verified the local build')
     assert_log(work/'Build.log','Facet comparison checks passed:', 'Paired comparison checks passed:',
+               'Paired filter coverage: 27 labels, 26 candidate sets.',
                'Ritual cache checks passed.')
     share,=list((out/'Verification').glob('Share-*'))
     evidence=share/'Verification'

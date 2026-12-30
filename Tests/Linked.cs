@@ -45,7 +45,9 @@ internal static partial class QA{
             SideButtons.Action(0x40,buttons)==PairAction.Mouse4&&SideButtons.Action(0x100,buttons)==PairAction.Mouse5&&
             new ushort[]{0,1,2,4,0x80,0x140,0x200,0x400}.All(flag=>SideButtons.Action(flag,buttons)==null)&&
             SideButtons.Action(0x40,PairKeys.Default)==null,"only selected side-button down events");
-        Expect(Market.Compatible("1.0.0.5.2","1.0.0.5.3")&&!Market.Compatible("1.0.0.5.2","1.0.0.5.4"),"catalogue pin");
+        Expect(Market.Compatible("1.0.0.5.2","1.0.0.5.3")&&!Market.Compatible("1.0.0.5.2","1.0.0.5.4")&&
+            Market.Compatible("1.0.1.2.2","1.0.1.2.3")&&!Market.Compatible("1.0.1.2.2","1.0.1.2.4")&&
+            !Market.Compatible("1.0.1.2.1","1.0.1.2.3"),"only audited catalogue pairs");
         var attributes=EffectiveStats.Read(["+7% to all Elemental Resistances","+16% to Fire and Cold Resistances",
             "+6% to Chaos Resistance","+10 to all Attributes","+15 to Intelligence","+9 to Strength and Dexterity",
             "+1% to Maximum Cold Resistance","Allies in your Presence have +22% to Fire Resistance",

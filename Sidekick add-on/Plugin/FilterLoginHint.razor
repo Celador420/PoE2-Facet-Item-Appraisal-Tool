@@ -1,0 +1,45 @@
+@using Sidekick.Apis.Poe.Trade.Authentication
+@implements IDisposable
+@inject IAuthenticationService Login
+@if (signedOut)
+{
+    <span> Sign in below for a higher limit.</span>
+}
+@code {
+    private bool signedOut, disposed;
+    private int revision;
+    protected override Task OnInitializedAsync()
+    {
+        Login.OnStateChanged += Changed;
+        return Refresh();
+    }
+    private void Changed()
+    {
+        if (!disposed) _ = InvokeAsync(Refresh);
+    }
+    private async Task Refresh()
+    {
+        if (disposed) return;
+        var current = ++revision;
+        if (signedOut)
+        {
+            signedOut = false;
+            StateHasChanged();
+        }
+        try
+        {
+            var state = await Login.GetCurrentState();
+            if (!disposed && current == revision && state == AuthenticationState.Unauthenticated)
+            {
+                signedOut = true;
+                StateHasChanged();
+            }
+        }
+        catch (Exception) { /* A missing local state cannot justify a sign-in hint. */ }
+    }
+    public void Dispose()
+    {
+        disposed = true;
+        Login.OnStateChanged -= Changed;
+    }
+}

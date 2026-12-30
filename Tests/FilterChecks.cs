@@ -10,10 +10,49 @@ internal static partial class QA
     static int FilterChecks(string path)
     {
         var samples=Read("comparison-cases");
+        var ambiguous=C.Stats.Where(x=>x.Value.Trade.TryGetValue("explicit",out var ids)&&ids.Distinct().Count()>1).ToList();
+        Check(ambiguous.Count==27&&TradeFamily.All.Length==ambiguous.Count&&
+            ambiguous.All(x=>TradeFamily.Match(x.Key,x.Value.Trade["explicit"].ToHashSet())?.Label==x.Key),
+            "Review new or changed ambiguous labels and candidates before the next pairing");
+        Check(ambiguous.Select(x=>string.Join(',',x.Value.Trade["explicit"].Order())).Distinct().Count()==26,
+            "Two rarity labels share one set of IDs");
         var analyst=new Analyst(C,new Market("",false));
         Brief Card(string text)=>Cards.Paired(analyst.Read(text),"Game data changed · verify tiers and ranges");
-        var output=samples.ToDictionary(p=>p.Key,p=>new {Text=p.Value,Summary=Card(p.Value)});
+        var output=samples.ToDictionary(p=>p.Key,p=>new {Text=p.Value,Summary=p.Key is "gloves" or "shield"?
+            Card(p.Value):Cards.Paired(analyst.Read(p.Value),null)});
         bool Has(Brief b,string id)=>b.Resolved?.Any(r=>r.StatId=="explicit.stat_"+id)==true;
+        Check(Has(output["ruby"].Summary,"4147897060")&&Has(output["charm"].Summary,"2541588185"),
+            "Block belongs to the jewel, Duration belongs to the charm");
+        var magic=output["charm"].Summary;
+        Brief Full(string text)=>Cards.Paired(analyst.Read(text),null);
+        var runic=output["runic"].Summary;
+        var coat=samples["runic"];
+        Check(runic.Identity is {Ward:84,Runes:true}&&Has(runic,"53045048")&&Has(runic,"124859000")&&
+            Full(coat.Replace("Runic Ward: 84","Runic Ward: 0")).Resolved==null&&
+            !Has(Full(coat.Replace("165(147-176)","165(146-176)")),"53045048"),
+            "A matching Runeforged base, Ward and printed range are required");
+        var quality=samples["lifeQuality"];
+        var beads=output["lifeQuality"].Summary;
+        Check(beads.Basis is {Catalyst:true}&&beads.Identity?.CatalystLine=="Quality (Life Modifiers): +2% (augmented)"&&
+            Has(beads,"2866361420")&&Has(beads,"3981240776")&&
+            !Has(Full(quality.Replace("— Armour }","— Armour — 2% Increased }")),"2866361420")&&
+            !Has(Full(quality.Replace("32(30-33)","32")),"3981240776")&&
+            Full(quality.Replace("— 2% Increased","— 3% Increased")).Resolved==null&&
+            Full(quality.Replace("Life Modifiers","Life?")).Resolved==null,
+            "Only unchanged, ranged affixes on a matching catalyst item qualify");
+        Check(output["combined"].Summary.Resolved is [{StatId:"explicit.stat_691932474",Value:145,Label:"+145 to Accuracy Rating"}]&&
+            Card(samples["combined"].Replace("79(73-97)","128(73-97)")).Resolved==null,
+            "Two independently named local rolls may add up to a single verified editor row");
+        Check(!magic.CanCompare&&magic.Focus.Length==2&&magic.Focus.Any(x=>x.StatId=="explicit.stat_2541588185"&&x.Minimum==30)
+            &&magic.Focus.Any(x=>x.StatId=="explicit.stat_1873752457"&&x.Minimum==.18),
+            "Optional two-roll charm comparison with no extra automatic lookup");
+        Check(Has(output["wand"].Summary,"586295982")&&Has(output["focus"].Summary,"3217704906")&&
+            Has(output["staff"].Summary,"2886964002")&&Has(output["vigil"].Summary,"586295982"),
+            "Three spell damage identities and unique variant");
+        Check(Card(samples["vigil"]).Caution!=null,"Version mismatch suppresses automatic resolution on a unique");
+        Check(!Has(Card(samples["charm"].Replace("Clinician's\" (Tier: 2)","Clinician's\" (Tier: 1)")),"2541588185")&&
+            !Has(Card(samples["charm"].Replace("33(31-35)","53(31-35)")),"2541588185"),
+            "Wrong charm tier or value never supplies a duration match");
         var gloves=output["gloves"].Summary;
         var shield=output["shield"].Summary;
         foreach(var b in new[]{gloves,shield}){

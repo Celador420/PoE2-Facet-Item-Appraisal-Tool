@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.9.2** · Sidekick 2026.12.8 · Windows x64 · English game client
+**Facet 0.9.3** · Sidekick 2026.12.8 · Windows x64 · English game client
 
 Hover over an item and press **Ctrl+D** to see which modifiers work together and how well they rolled. Pick the stats you care about and click **Search** when you want listings.
 
-**[Download Facet 0.9.2 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Facet-Setup-0.9.2.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Sidekick-Facet-0.9.2-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.2) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+**[Download Facet 0.9.3 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Facet-Setup-0.9.3.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Sidekick-Facet-0.9.3-SK2026.12.8-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.3) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
 
 Setup includes both Facet and its paired Sidekick. You can bind either action to a mouse side button in the tray shortcut editor.
 
@@ -26,11 +26,15 @@ Setup includes both Facet and its paired Sidekick. You can bind either action to
 
 ### Use fewer filters
 
-When the advanced copy and Sidekick agree on a local or global modifier, Facet narrows the row to that exact trade filter. Uncertain rows keep Sidekick’s choices. The optional Facet button can apply minimum Armour, Energy Shield, Evasion or weapon DPS alongside your stats. It keeps defence and DPS ranges you already enabled. **Undo** restores your previous choices.
+**Miscellaneous** starts with Split, Desecrated and Fractured set to **Any**. Corrupted and Mirrored keep their usual defaults. You can still set any of these to Yes or No. A saved custom rule takes priority. The number next to the collapsed section counts active restrictions.
+
+One checked stat can cost several filters. Facet checks all 27 ambiguous labels in this catalogue and narrows a row when the evidence identifies one trade ID. For example, a Ruby’s block chance can use the jewel filter alone. Uncertain rows keep Sidekick’s choices.
+
+The optional Facet button can apply both verified rolls on a magic charm, or use minimum Armour, Energy Shield, Evasion or weapon DPS alongside your stats. It keeps defence and DPS ranges you already enabled. **Undo** restores your previous choices.
 
 For example, on a shield with 490 Armour, 146 Energy Shield and 68% combined elemental resistance, try **392 Armour**, **131 Energy Shield** and **54% total elemental resistance**. Other shields can reach those totals with different prefixes. In the editor, **490 → 555 (20%)** means 490 on the item now and 555 projected at 20% quality.
 
-If a query is too complex, remove an optional condition or choose totals instead of several separate rolls. **Sign in for more filters** at the bottom of Items is optional. Updating the pair keeps Sidekick’s profile for your Windows user. An expired or revoked session requires another sign-in.
+If a query is too complex, try leaving **Item Level** open when you only care about the rolled stats. You can also compare defence totals. Signing in is optional and a signed-in search can still exceed the limit. Updating the pair keeps Sidekick’s profile for your Windows user. An expired or revoked session requires another sign-in.
 
 ### Compare Ritual rewards
 

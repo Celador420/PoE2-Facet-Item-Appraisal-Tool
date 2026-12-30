@@ -22,7 +22,7 @@ internal sealed record AskSearch(Guid Subject, Stat[] Selected, (string Id,doubl
         if(!FacetSession.Connected || item.Game!=GameType.Poe2)return null;
         try{
             var fields=All(filters).Where(f=>f.Checked).ToArray();
-            return new(item.Id,fields.OfType<StatFilter>().Select(f=>f.Stat).Distinct().ToArray(),
+            return new(item.Id,fields.OfType<StatFilter>().Select(f=>TradeRows.Original(f.Stat)).Distinct().ToArray(),
                 fields.OfType<PseudoFilter>().Select(f=>(f.Stat.Id??"",f.Min,f.Max)).ToArray());
         }catch(Exception){return null;} // Unfamiliar controls cannot interrupt native Search.
     }

@@ -11,6 +11,7 @@ using Sidekick.Apis.Poe.Trade.Authentication;
 using Sidekick.Apis.Poe.Trade.Clients;
 using Sidekick.Apis.Poe.Trade.Filters;
 using Sidekick.Game.Parser;
+using Sidekick.Game.Parser.Filters.AutoSelect;
 using Sidekick.Game.Parser.Filters.Types;
 using Sidekick.Game.Parser.Items;
 using Sidekick.Game.Parser.Properties;
@@ -30,10 +31,17 @@ using TradeFilter=Sidekick.Game.Parser.Filters.Types.TradeFilter;
 internal static partial class Check
 {
     static AuthenticationState demoState=AuthenticationState.Unauthenticated;
+    static Action? loginChange;
+    static object? UpdateLogin(object?[]? args,bool subscribe){
+        if(subscribe)loginChange+=(Action)args![0]!;
+        else loginChange-=(Action)args![0]!;
+        return null;
+    }
     static int loginCalls;
     static void RegisterTestSignIn(IServiceCollection registry){
-        registry.AddSingleton(Fake.For<IAuthenticationService>((operation,_)=>operation switch{
-            "add_OnStateChanged" or "remove_OnStateChanged"=>null,
+        registry.AddSingleton(Fake.For<IAuthenticationService>((operation,args)=>operation switch{
+            "add_OnStateChanged"=>UpdateLogin(args,true),
+            "remove_OnStateChanged"=>UpdateLogin(args,false),
             "GetCurrentState"=>Task.FromResult(demoState),
             "GetExpiration"=>Task.FromResult<DateTimeOffset?>(demoState==AuthenticationState.Authenticated
                 ?DateTimeOffset.UtcNow.AddHours(30):null),
@@ -53,6 +61,20 @@ internal static partial class Check
                     &&loginCalls==0,"Optional sign-in shown only when signed out");
                 if(state==AuthenticationState.Authenticated)Is(markup.Contains("29:")||markup.Contains("30:"),"Full session duration visible");
             }
+            demoState=AuthenticationState.Unauthenticated;
+            await using(var renderer=new HtmlRenderer(services,services.GetRequiredService<ILoggerFactory>())){
+                await renderer.Dispatcher.InvokeAsync(async()=>{
+                    var view=await renderer.RenderComponentAsync<FilterLoginHint>();
+                    Is(view.ToHtmlString().Contains("Sign in below"),"Complexity hint for signed-out state");
+                    foreach(var state in new[]{AuthenticationState.InProgress,AuthenticationState.Authenticated,AuthenticationState.Unauthenticated}){
+                        demoState=state;
+                        loginChange?.Invoke();
+                        Is(view.ToHtmlString().Contains("Sign in below")== (state==AuthenticationState.Unauthenticated),
+                            "Open error follows changed login "+state);
+                    }
+                });
+            }
+            Is(loginChange==null&&loginCalls==0,"Hint unsubscribed and never initiated authentication");
         }finally{System.Globalization.CultureInfo.CurrentUICulture=saved;}
     }
     static async Task FilterChecks(IServiceProvider services,string file)
@@ -73,6 +95,7 @@ internal static partial class Check
             await api.Search(item,filters);
             return capture.Body??throw new InvalidOperationException("No local request");
         }
+        var seen=new HashSet<string>();
         foreach(var (name,fixture) in samples)
         {
             var item=await PairedItems.Parse(services,fixture.Text.ReplaceLineEndings("\r\n"));
@@ -84,7 +107,21 @@ internal static partial class Check
             string Ids(StatFilter f)=>string.Join(',',f.Stat.Definitions.SelectMany(d=>d.TradeIds??[]).Where(s=>s.StartsWith("explicit.")));
             var native=Rows().ToDictionary(row=>row,Ids);
             var proof=brief.Resolved??[];
+            Console.WriteLine($"{name} · {item.ItemClass?.Type} {item.TradeItem?.Type} · {proof.Length} pool rows.");
             Is(proof.Length>0,name+" supplied resolved rows");
+            if(name=="runic"){
+                var other=brief.Identity! with {Ward=83};
+                Is(!StatPlan.ResolveRolls(item,filters,brief with {Identity=other})&&
+                   !StatPlan.ResolveRolls(item,filters,brief with {Identity=brief.Identity! with {Runes=false}}),
+                   "A different Ward value or rune state leaves all controls unchanged");
+            }
+            if(name=="lifeQuality"){
+                var other=brief.Identity! with {CatalystLine="Quality (Life Modifiers): +3% (augmented)"};
+                Is(!StatPlan.ResolveRolls(item,filters,brief with {Identity=other})&&
+                   !StatPlan.ResolveRolls(item,filters,brief with {Identity=brief.Identity! with {CatalystLine=null},
+                       Basis=brief.Basis! with {Catalyst=false}}),
+                   "A different or missing catalyst header cannot narrow a native trade filter");
+            }
             bool local=name is "gloves" or "shield";
             bool totals=local||name=="bow";
             if(local){
@@ -111,11 +148,69 @@ internal static partial class Check
                 await attaching;
                 foreach(var roll in proof){
                     var row=Rows().Single(r=>r.Stat.Text.Equals(roll.Label,StringComparison.OrdinalIgnoreCase));
-                    Is(Ids(row)==roll.StatId,name+" mapped "+roll.Label);
+                    Is(Ids(row)==roll.StatId,name+" mapped "+roll.Label+" instead got "+Ids(row));
+                    Is(item.Stats.Contains(TradeRows.Original(row.Stat)),name+" direct link back to original price evidence");
+                    var family=TradeFamily.All.Single(f=>f.Accepts(row.Stat.Definitions[0].Text)&&f.Ids.Contains(roll.StatId));
+                    var query=new Query();
+                    new StatFilter(row.Stat,item.Game){Checked=true,Min=roll.Value,Max=roll.Value}.PrepareTradeRequest(query,item);
+                    Is(query.Stats is [{Type:StatType.And,Filters:[var one]}]&&one.Id==roll.StatId&&
+                        one.Value?.Min==roll.Value&&one.Value.Max==roll.Value,name+" only the intended ID");
+                    seen.Add(family.Label);
                 }
                 Is(native.All(entry=>entry.Value==Ids(entry.Key)),name+" no shared definition changes");
                 if(name=="belt")Is(Ids(Rows()[1]).Contains(','),"special ES keeps its choices");
                 Is(!StatPlan.ResolveRolls(item,filters,brief),name+" applying the same proof is idempotent");
+                if(name is "ruby" or "charm"){
+                    bool gem=name=="ruby";
+                    var level=All().OfType<ItemLevelFilter>().Single();
+                    level.Checked=true;level.Min=gem?82:83;
+                    var expected=gem?new Dictionary<string,double?>{
+                        ["explicit.stat_1315743832"]=14,["explicit.stat_4147897060"]=4,
+                        ["explicit.stat_2968503605"]=12,["explicit.stat_2745872050"]=5
+                    }:new Dictionary<string,double?>{
+                        ["implicit.stat_3310778564"]=null,["explicit.stat_2541588185"]=30,["explicit.stat_1873752457"]=.18
+                    };
+                    foreach(var f in Rows()){
+                        var key=f.Stat.Definitions.SelectMany(d=>d.TradeIds??[]).SingleOrDefault(expected.ContainsKey);
+                        f.Checked=key!=null;
+                        if(key!=null){f.Min=expected[key];f.Max=null;}
+                    }
+                    var manual=await Payload(item,filters);
+                    using var document=JsonDocument.Parse(manual);
+                    var request=document.RootElement.GetProperty("query");
+                    var terms=request.GetProperty("stats").EnumerateArray().SelectMany(g=>g.GetProperty("filters").EnumerateArray()).ToArray();
+                    var flags=request.GetProperty("filters").GetProperty("misc_filters").GetProperty("filters");
+                    var types=request.GetProperty("filters").GetProperty("type_filters").GetProperty("filters");
+                    Is(request.GetProperty("type").GetString()==(gem?"Ruby":"Amethyst Charm")&&
+                       types.GetProperty("ilvl").GetProperty("min").GetInt32()==level.Min&&
+                       flags.EnumerateObject().Select(t=>t.Name).Order().SequenceEqual(["corrupted","mirrored"]),
+                       name+" exact base, chosen item level and two remaining restrictions");
+                    Is(terms.Length==expected.Count&&expected.All(k=>terms.Count(t=>t.GetProperty("id").GetString()==k.Key&&
+                       (t.GetProperty("value").TryGetProperty("min",out var val)?val.GetDouble():(double?)null)==k.Value)==1)&&
+                       request.GetProperty("stats").EnumerateArray().All(g=>g.GetProperty("type").GetString()=="and"),
+                       name+" one term per selected row with manual thresholds preserved");
+                    Console.WriteLine($"{name} · {terms.Length} exact manual terms, item level {level.Min}, two conditions.");
+                    if(!gem){
+                        Is(renderer.Caption.Contains("Use 2"),"Both rolls offered on the charm");
+                        await renderer.Click();
+                        using var compared=JsonDocument.Parse(await Payload(item,filters));
+                        var cq=compared.RootElement.GetProperty("query");
+                        Is(cq.GetProperty("stats").EnumerateArray().Single().GetProperty("filters").GetArrayLength()==2&&
+                           !cq.GetRawText().Contains("3310778564")&&level.Checked,"Optional comparison leaves the fixed trigger off");
+                        await renderer.Click();
+                        Is(manual==await Payload(item,filters),"Undo restores the player's explicit trigger");
+                    }
+                    foreach(var field in All().OfType<TriStatePropertyFilter>().Where(f=>f is SplitFilter or FracturedFilter or DesecratedFilter)){
+                        var saved=field.CustomAutoSelect;
+                        field.CustomAutoSelect=new(){Mode=AutoSelectMode.Custom};
+                        foreach(var value in new bool?[]{true,false,null}){
+                            field.Checked=value;
+                            StatPlan.ComparisonDefaults(item,filters);
+                            Is(field.Checked==value,"Respect saved Yes, No and Any "+field.GetType().Name);
+                        }
+                        field.CustomAutoSelect=saved;
+                    }
+                }
                 if(local){
                     Is(changes==1&&Rows()[0] is {Checked:true,Min:71,Max:115}&&!Rows()[1].Checked&&Rows()[0].UsePrimaryCategory==native.Keys.First().UsePrimaryCategory,
                         name+" deferred reply retained manual state and unchecked row");
@@ -142,7 +237,18 @@ internal static partial class Check
                     var misc=All().OfType<TriStatePropertyFilter>().Where(f=>f.Checked==false).ToArray();
                     using(var full=JsonDocument.Parse(wire)){
                         var block=full.RootElement.GetProperty("query").GetProperty("filters").GetProperty("misc_filters").GetProperty("filters");
-                        Is(block.EnumerateObject().Count()==5&&misc.Length==5,name+" five exclusions preserved");
+                        Is(block.EnumerateObject().Select(t=>t.Name).Order().SequenceEqual(["corrupted","mirrored"])&&misc.Length==2,
+                            name+" only corruption and mirroring remain excluded");
+                        var flags=All().OfType<TriStatePropertyFilter>().Where(f=>f is SplitFilter or FracturedFilter or DesecratedFilter).ToArray();
+                        Is(flags.Length==3&&flags.All(f=>f.Checked==null),name+" three omitted restrictions");
+                        foreach(var f in flags)f.Checked=f is not SplitFilter;
+                        using(var edited=JsonDocument.Parse(await Payload(item,filters))){
+                            var manualFlags=edited.RootElement.GetProperty("query").GetProperty("filters").GetProperty("misc_filters").GetProperty("filters");
+                            Is(manualFlags.GetProperty("split").GetProperty("option").GetString()=="false"&&
+                               manualFlags.GetProperty("desecrated").GetProperty("option").GetString()=="true"&&
+                               manualFlags.GetProperty("fractured_item").GetProperty("option").GetString()=="true",name+" manual Yes and No sent");
+                        }
+                        foreach(var f in flags)f.Checked=null;
                         foreach(var f in misc)f.Checked=null;
                         try{
                             using var reduced=JsonDocument.Parse(await Payload(item,filters));
@@ -157,10 +263,13 @@ internal static partial class Check
                 }
                 if(!totals)return;
                 Is(renderer.Caption.Contains("Use ")&&renderer.Caption.Contains("gear minimum"),name+" offers totals");
+                var fracture=All().OfType<FracturedFilter>().Single();
+                fracture.Checked=true;
                 var initial=await Payload(item,filters);
                 var initialStats=Rows().Select(f=>(f.Checked,f.Min,f.Max)).ToArray();
                 await renderer.Click();
                 Is(renderer.Caption.Contains("Undo"),name+" applied");
+                Is(fracture.Checked==true,name+" manual restriction survives applying Facet");
                 void CheckPayload(string payload){
                     using var doc=JsonDocument.Parse(payload);
                     var q=doc.RootElement.GetProperty("query");
@@ -177,6 +286,7 @@ internal static partial class Check
                 await renderer.Click();
                 Is((await Payload(item,filters))==initial&&Rows().Select(f=>(f.Checked,f.Min,f.Max)).SequenceEqual(initialStats),
                     name+" Undo restores full request");
+                fracture.Checked=null;
                 if(name=="shield"){
                     var ar=All().OfType<ArmourFilter>().Single();
                     var es=All().OfType<EnergyShieldFilter>().Single();
@@ -210,6 +320,7 @@ internal static partial class Check
                 });
             }
         }
+        await FamilyChecks(services,seen,Build,Payload);
         await GuardChecks(services,samples);
         Console.WriteLine($"Paired comparison checks passed: {passes}.");
     }
@@ -231,7 +342,7 @@ internal static partial class Check
             stub.Body=JsonSerializer.Serialize(new{error=new{code=2,message=reason}});
             using var response=await client.PostAsync("https://offline.invalid/api/trade2/search/Offline",null);
             var message=failure.Describe(null,fields);
-            Is(failure.Status==stub.Code&&failure.TooComplex==complex&&failure.LoginHelps==login&&message.Contains("Sign in below")==login&&
+            Is(failure.Status==stub.Code&&failure.TooComplex==complex&&failure.LoginHelps==login&&!message.Contains("Sign in below")&&
                 message.Contains("total defences")==complex&&await response.Content.ReadAsStringAsync()==stub.Body,
                 "Specific complexity advice and unchanged response "+code);
         }

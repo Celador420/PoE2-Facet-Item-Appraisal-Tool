@@ -61,7 +61,8 @@ internal static class Trade
             }
             if(i.Sanctified){misc.Remove("corrupted");misc["sanctified"]=new{option="true"};}
             if(i.Mirrored)misc["mirrored"]=new{option="true"};
-            if(i.Fractured)misc["fractured_item"]=new{option="true"};
+            // A selected fractured modifier already carries its origin. Avoid
+            // requiring a fracture just to browse the same usable base.
             if(i.Rarity=="Normal"&&i.Level>0)type["ilvl"]=new{min=i.Level};
             if(i.Quality>20)type["quality"]=new{min=i.Quality};
             if(i.BaseInfo!=null&&i.Sockets>i.BaseInfo.NormalSockets)gear["rune_sockets"]=new{min=i.Sockets};
@@ -126,6 +127,10 @@ internal static class Trade
                     double cut=Floor(slack/unit)*unit;
                     if(dir>0){
                         min=Round(v-cut,2);
+                        if(!tight&&i is {Kind:"Charm",Rarity:"Magic",Advanced:true,Partial:false}&&
+                           mod is {Clear:true,Special:false,Legacy:false,Def.Kind:"Charm"}&&
+                           line.TradeId is "explicit.stat_1873752457" or "explicit.stat_2541588185")
+                            min=Round(v*.90,v<1?2:0);
                         if(line.Shape.Contains("surpassing chance to fire")&&v>=100)min=Max(min.Value,Floor(v/100)*100);
                     }else max=Round(v+cut,2);
                 }
@@ -149,6 +154,9 @@ internal static class Trade
     {
         var i=a.Item;
         if(i.Variant!=null)return stats;
+        if(i is {Kind:"Charm",Rarity:"Magic",Advanced:true,Partial:false,SpecialBase:false}&&
+           stats.Count==2&&stats.All(s=>s.From is {Clear:true,Special:false,Legacy:false,Def.Kind:"Charm"}
+                &&(s.Min>0||s.Max!=null)))return stats;
         if(i.Kind=="Relic"||i.Unique||i.Rarity=="Normal")return stats.Take(2).ToList();
         if(i.BaseInfo?.Sub=="Radius"){
             var scoped=stats.Where(s=>a.Fit.Members.ContainsKey(s.From!)).ToList();
