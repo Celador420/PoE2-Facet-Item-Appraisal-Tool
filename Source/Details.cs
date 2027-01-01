@@ -101,7 +101,14 @@ internal sealed partial class Desk
         if(i.Unidentified||i.Partial||i.Locked)Messages(p,i.Warnings);
         if(i.Variant is {} v)JewelInfo(p,v);
         else if(i.Unique&&a.Notes.Count>0)Messages(p,a.Notes,Sky);
-        if(i.MapBase&&!i.Unidentified)AddLine(p,"Open Base levels to see the ordinary modifier pool. Item text contains the actual map effects.");
+        if(a.Map is {} map){
+            AddLine(p,map.Details.Guide);
+            if(map.Context!="")AddLine(p,map.Context,Sky);
+            foreach(var r in map.Details.Rolls){
+                AddLine(p,r.Text,Ink);
+                AddLine(p,Join(r.Tier,r.Strength,r.Band),r.Role=="Core"?Mint:Sky);
+            }
+        }else if(i.MapBase&&!i.Unidentified)AddLine(p,"Open Base levels to see the ordinary modifier pool. Item text contains the actual map effects.");
         if(i.Rarity=="Normal")Messages(p,a.Notes,Lilac);
         if(i.Family=="Currency"&&i.Effects.Count==0)AddLine(p,"For currency, use Price evidence to see completed trades, volume and the reference for this stack.");
         foreach(var m in i.Mods.OrderBy(m=>m.Explicit||m.Source=="unique"?0:m.Source=="implicit"?1:2).ThenBy(m=>a.Pair?.Contains(m)==true?0:1))ModCard(m,a,link).AddTo(p);

@@ -139,6 +139,7 @@ internal sealed class Item
     public UniqueInfo? UniqueInfo;
     public JewelReport? Variant;
     public BaseReference? Reference;
+    internal MapCopy? Map;
     internal PoolLine[]? OrdinaryLevels;
     public bool MapBase=>Kind is "Tablet" or "Waystone";
     public AugmentInfo? Socketable;

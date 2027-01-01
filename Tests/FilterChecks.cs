@@ -19,6 +19,7 @@ internal static partial class QA
         Check(new StatLine("20(15-25)% reduced Movement Speed Penalty while Readied",C,false).Direction==1,
             "Reducing a movement penalty by more is beneficial");
         var analyst=new Analyst(C,new Market("",false));
+        CheckMaps(analyst);
         Brief Card(string text)=>Cards.Paired(analyst.Read(text),"Game data changed · verify tiers and ranges");
         var output=samples.ToDictionary(p=>p.Key,p=>new {Text=p.Value,Summary=p.Key is "gloves" or "shield"?
             Card(p.Value):Cards.Paired(analyst.Read(p.Value),null)});

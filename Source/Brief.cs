@@ -45,6 +45,7 @@ internal static partial class Cards
             ?GearComparison.Select(r,brief):brief;
     }
     static GearInfo? ReviewInfo(Result r){
+        if(r.Map!=null)return r.Map.Details;
         var i=r.Item;
         if(r.Review is {} g)
             return new(Join(g.Condition,g.Other),EquipmentReview.Explanation(g),g.Groups.Select(x=>x.Info(i.Level)).ToArray(),EquipmentReview.Advice(r));
@@ -104,13 +105,14 @@ internal static partial class Cards
         }
         if(warning==null&&quote?.State!=AskState.Suggested&&EquipmentReview.Advice(a) is {} fit)
             extra="Watch for underselling · "+fit.Combination+". If matches are scarce, start higher and lower gradually.";
-        if(warning!=null)extra=warning;
+        if(warning!=null)extra=a.Map!=null?Join(extra,warning):warning;
         if(!string.IsNullOrEmpty(extra))Txt(extra,12.5,warning==null?Muted:Gold,false,true,M(2,10,0,0)).AddTo(main);
         var b=Box(main,Bg,0,M(13,1,13,13),null,Stroke);
         b.Width=QuickWidth;b.CornerRadius=new(0,0,12,12);b.BorderThickness=new(1,0,1,1);
         return b;
     }
     internal static string Context(Result r){
+        if(r.Map!=null)return r.Map.Context;
         var i=r.Item;
         string facts=Statistics(i);
         if(i.Variant is {} v)return Join(facts,v.Review?"Verify the original effects before pricing.":v.Kind switch{

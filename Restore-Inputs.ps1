@@ -14,7 +14,7 @@ if ((Test-Path -LiteralPath $root) -or $root.StartsWith($PSScriptRoot+'\',[Strin
 }
 $archivePath = (Get-Item -LiteralPath $Archive).FullName
 if ((Get-FileHash -LiteralPath $archivePath).Hash -ne '2bb426e1d263de78060fe9aa276d0516c7099444c184ca57799e9c17a8f5e664') {
-    throw 'Wrong build kit. Download Source-Facet-0.9.4-build-inputs.zip from release v0.9.4.'
+    throw 'Wrong build kit. Download Source-Facet-0.9.5-build-inputs.zip from release v0.9.5.'
 }
 $pins = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'build-inputs.json') -Raw | ConvertFrom-Json -AsHashtable
 $sdk = 'Sidekick add-on/Vendor/dotnet-sdk-10.0.405-win-x64.zip'

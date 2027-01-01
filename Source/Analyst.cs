@@ -4,6 +4,7 @@ internal sealed class Result(Item item)
 {
     internal Item Item=item;
     internal GearReading? Review;
+    internal MapReview? Map;
     internal Quote Price=new();
     internal Fit Fit=Fit.Empty;
     internal Combination? Pair;
@@ -40,6 +41,7 @@ internal sealed class Analyst(Catalogue c,Market m)
     internal Result Analyse(Item i,Quote? manual=null){
         var result=AnalyseCore(i,manual);
         c.Reference.AddLevels(result);
+        MapAssessment.Apply(result);
         EquipmentReview.Apply(c,result);
         if(result.Review==null&&!i.SpecialBase&&!i.Locked&&!i.Fractured&&manual?.Alert!=true&&
            GearComparison.GloveSummary(i,result.Reason) is { } description)result.Reason=description;

@@ -87,7 +87,7 @@ def advance(root, previous, target, sk):
 
 def feature_title(v,feature):
     # A subsequent feature or automatic Sidekick build must not inherit these notes.
-    return 'Reduced modifiers and login status' if feature and v=='0.9.4' else None
+    return 'Waystones and Expedition Tablets' if feature and v=='0.9.5' else None
 
 
 def notes(v,sk,oldsk,feature):
@@ -95,15 +95,14 @@ def notes(v,sk,oldsk,feature):
     labels=asset_labels(v,sk)
     link=f'{PUBLIC}/releases/download/v{v}/'
     feature=feature_title(v,feature) is not None
-    change=('**Reduced modifiers.** Relics use the Sanctum trade filters. For a 5% reduction in monster speed, '
-            'the editor uses Max −5 to find 5% or stronger. Other item types use the sign of their own trade stat. '
-            'Penalties and benefits have different ranges. You can still edit either bound.'
+    change=('**Tier 15 and 16 Waystones.** See the Expedition grade, reward mix, interacting hazards and '
+            'remaining revives on either shortcut. Exceptional rarity and pack size can flag specialist maps. '
+            'Expand Roll details in the editor to see what each modifier contributes.'
             if feature else
             'This release refreshes the paired Sidekick integration and rechecks exact unique names and bases.')
-    details=('**Login.** The Items footer shows how long your saved session has left. Hover for the local expiry time. '
-             'After expiry, use **Session expired · Sign in**. Updating keeps the existing Windows profile.\n\n'
-             '**Sidekick.** Updated the paired item parser, rechecked unique searches and kept Ctrl+D manual. '
-             'The supported Desecrated and Fractured filters still start at Any unless you have saved a preference.'
+    details=('**Tablets.** Roll quality and remaining uses are separate. Expedition highlights an extra '
+             'Verisium Remnant paired with an extra Runic modifier or a random map modifier. '
+             'Use the result to sort items. Both checks are local and make no automatic trade request.'
              if feature else 'The paired catalogue has been checked against the native Sidekick parser and trade requests.')
     if sk=='2026.12.9':
         details+=('\n\nThe official Sidekick Windows ZIP matched the publisher’s SHA-256. '

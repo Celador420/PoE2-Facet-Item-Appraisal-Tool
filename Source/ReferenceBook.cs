@@ -143,6 +143,7 @@ internal sealed partial class ReferenceBook
             return it.MapBase;
         }
         it.Reference=b;
+        if(it.MapBase)it.Map=ReadMap(it,b,parts);
         if(it.Kind=="Relic"&&it.Rarity is not ("Magic" or "Normal"))
             it.Warn("This relic rarity is outside the checked magic pools.",true);
         return it.MapBase;

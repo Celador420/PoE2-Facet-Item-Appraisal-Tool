@@ -59,6 +59,8 @@ internal static partial class Cards
         return Box(Cols((compact?24:31,icon),(-1,text)),Tint(color),8,compact?M(12,9,12,10):M(16,12,16,14));
     }
     private static (string,string,string,string)[] Facts(Result a,bool compact=false){
+        if(a.Map is {} map)return map.Fields.Select(f=>(f.Label,f.Value,f.Hint,f.Strong?Mint:
+            f.Label=="Watch for"||f is {Label:"Revives",Value:"None"}||f.Value=="Unverified"?Gold:Ink)).ToArray();
         var price=a.Price;
         string quality=a.Quality,synergy=a.Synergy;
         var metrics=new[]{

@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.9.4** · Sidekick 2026.12.9 · Windows x64 · English game client
+**Facet 0.9.5** · Sidekick 2026.12.9 · Windows x64 · English game client
 
 Hover over an item and press **Ctrl+D** to see which modifiers work together and how well they rolled. Pick the stats you care about and click **Search** when you want listings.
 
-**[Download Facet 0.9.4 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.4/Facet-Setup-0.9.4.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.4/Sidekick-Facet-0.9.4-SK2026.12.9-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.4) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+**[Download Facet 0.9.5 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.5/Facet-Setup-0.9.5.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.5/Sidekick-Facet-0.9.5-SK2026.12.9-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.5) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
 
 Setup includes both Facet and its paired Sidekick. You can bind either action to a mouse side button in the tray shortcut editor.
 
@@ -23,6 +23,16 @@ Setup includes both Facet and its paired Sidekick. You can bind either action to
 2. Run **Facet Setup**, choose **Install both**, then open **Facet (PoE 2)** from Start. [Upgrading an existing copy?](#updating-the-paired-edition) For a portable ZIP, extract the entire folder and keep **Files** beside **Sidekick + Facet.exe**. Open that launcher once to start both apps. The Items login is optional.
 3. Hover over an identified item in your inventory. Press **Ctrl+Alt+D** and wait for **Checking…** to finish. Drag the title bar to move the card. **Pin** keeps it open while you check another item.
 4. To compare listings, press **Ctrl+D**. Choose the modifiers yourself or try **Use … Facet stats** when available. Edit or undo the suggestions before pressing **Search**. Opening, resetting or changing an item sends no trade search.
+
+### Sort endgame maps and tablets
+
+Hover a rolled item and press **Ctrl+Alt+D** to sort it immediately. **Ctrl+D** shows the same four readings plus expandable roll details and manual search. Neither shortcut requests a price automatically for these items.
+
+- **T15 and T16 Waystones** show Expedition farming quality, the reward mix, dangerous combinations and remaining revives. A high reward grade can still be dangerous. Expand **Roll details** to check every effect. The number of T1 labels does not measure the reward.
+- **Expedition Tablets** flag an additional Verisium Remnant with an additional random map modifier or an additional Runic modifier. Increased Verisium drops and extra Runic Monster Markers have different effects. Strong numerical rolls can be ordinary for resale.
+- **Tablets** show the mean position of variable rolls within their ranges and the number at maximum. Fixed effects and remaining uses are separate. **Unverified** means a line, combination or reward total needs checking.
+
+[How the grades work](docs/Map-rolls.md)
 
 ### Use fewer filters
 

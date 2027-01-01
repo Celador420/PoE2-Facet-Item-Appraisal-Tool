@@ -316,16 +316,16 @@ class Approval(unittest.TestCase):
         self.assertEqual(sums,''.join(sha(self.job/'Assets'/n)+'  '+n+'\n' for n in names[:3]))
 
     def test_feature_heading_and_notes_stay_together(self):
-        for v,feature in [('0.9.4',True),('0.9.4',False),('0.9.5',True),('0.9.5',False)]:
+        for v,feature in [('0.9.5',True),('0.9.5',False),('0.9.6',True),('0.9.6',False)]:
             folder=self.job/'Assets'
             for name in filenames(v,'2026.12.9')[:3]:
                 store(folder/name,name.encode())
             data=versions.describe(folder,v,'2026.12.9','2026.12.8',feature)
-            announced=feature and v=='0.9.4'
-            title='Reduced modifiers and login status' if announced else 'Sidekick 2026.12.9'
+            announced=feature and v=='0.9.5'
+            title='Waystones and Expedition Tablets' if announced else 'Sidekick 2026.12.9'
             self.assertEqual(data['title'],f'Facet {v} · {title}')
-            self.assertEqual('Max −5' in data['body'],announced)
-            self.assertEqual('Session expired' in data['body'],announced)
+            self.assertEqual('Tier 15 and 16 Waystones' in data['body'],announced)
+            self.assertEqual('Verisium Remnant' in data['body'],announced)
 
     def test_wrong_asset_label(self):
         self.client.fail=2
