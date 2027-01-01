@@ -6,7 +6,7 @@
     <AssemblyName>Sidekick.Modules.Items</AssemblyName>
     <RootNamespace>Sidekick.Modules.Items</RootNamespace>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <InformationalVersion>1.0.0+facet.local.0.9.5.sidekick.2026.12.9</InformationalVersion>
+    <InformationalVersion>1.0.0+facet.local.0.9.6.sidekick.2026.12.9</InformationalVersion>
     <NuGetAudit>false</NuGetAudit>
     <SharedLocalizationResources>UiResources</SharedLocalizationResources>
     <LocalizationCultures>fr,ko</LocalizationCultures>
@@ -25,6 +25,7 @@
     <CompilerVisibleProperty Include="ProjectDir" />
     <CompilerVisibleProperty Include="SharedLocalizationResources" />
     <CompilerVisibleProperty Include="LocalizationCultures" />
+    <EmbeddedResource Include="MapPools.json" LogicalName="Facet.MapPools.json" />
     <EmbeddedResource Include="../../Plugin/UniqueSupplement.json" LogicalName="Facet.UniqueSupplement.json" />
     <InternalsVisibleTo Include="Facet.Link.Tests"/>
   </ItemGroup>

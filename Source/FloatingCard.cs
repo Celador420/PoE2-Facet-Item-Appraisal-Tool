@@ -47,14 +47,21 @@ internal sealed class Popup:Window
     private Result? item;
     private Preferences? pref;
     private bool dragging,suspended,example;
-    private long quoteFor,quoteDeadline;
+    private long quoteFor,quoteDeadline,mapExpiry;
+    private MapQuote? visibleMap;
     private string? quoteWarning;
     internal bool WaitingForPrice=>quoteFor!=0;
     internal bool UpdateAsk(nint from,AskUpdate result){
         if(!result.Valid||quoteFor==0||quoteFor!=result.For||from!=target||item==null||pref==null)return false;
+        if(result.State==AskState.MapAsks&&item.Map==null||item.Map!=null&&result.State is not
+           (AskState.MapAsks or AskState.Failed or AskState.TimedOut or AskState.Busy))return false;
         // Never show, activate or move a window on a price response. The title strip
         // and its drag and pin state stay intact even when the game loses focus.
         quoteFor=0;
+        if(result.Map is {Main:not null} price){
+            visibleMap=price;
+            mapExpiry=Environment.TickCount64+(MapQuote.Lifetime-price.AgeSeconds)*1000L;
+        }
         var panel=Cards.QuickBody(item,quoteWarning,result);
         panel.LayoutTransform=new ScaleTransform(zoom,zoom);
         Content=panel;
@@ -93,7 +100,7 @@ internal sealed class Popup:Window
         watch.Tick+=(_,_)=>Follow();
         Closed+=(_,_)=>{timer.Stop();watch.Stop();Strip?.Close();Strip=null;};
     }
-    void StopWatch(){watch.Stop();timer.Stop();dragging=false;suspended=false;quoteFor=0;quoteWarning=null;}
+    void StopWatch(){watch.Stop();timer.Stop();dragging=false;suspended=false;quoteFor=0;mapExpiry=0;visibleMap=null;quoteWarning=null;}
     public void Dismiss(){
         StopWatch();
         if(IsVisible)Hide();if(Strip?.IsVisible==true)Strip.Hide();
@@ -110,8 +117,25 @@ internal sealed class Popup:Window
         suspended=true;
         if(IsVisible)Hide();if(Strip?.IsVisible==true)Strip.Hide();
     }
+    // A pinned card can outlive a quote. Age the displayed aggregate without
+    // asking Sidekick for new data, moving the card or extending its lifetime.
+    internal void AgeMap(long tick){
+        if(visibleMap==null||item==null)return;
+        if(tick>=mapExpiry){
+            visibleMap=null;
+            mapExpiry=0;
+        }else{
+            int age=MapQuote.Lifetime-(int)((mapExpiry-tick+999)/1000);
+            if(age/60<=visibleMap.AgeSeconds/60)return;
+            visibleMap=visibleMap with{AgeSeconds=age};
+        }
+        var panel=Cards.QuickBody(item,quoteWarning,new(1,AskState.MapAsks,Map:visibleMap??new(MapRead.Expired)));
+        panel.LayoutTransform=new ScaleTransform(zoom,zoom);
+        Content=panel;
+    }
     void Follow(){
         if(!IsWindow(target)){Dismiss();return;}
+        AgeMap(Environment.TickCount64);
         if(WaitingForPrice&&Environment.TickCount64>=quoteDeadline)UpdateAsk(target,new(quoteFor,AskState.TimedOut));
         if(example&&Opacity!=0&&CopyGesture.GetForegroundWindow()!=target){Dismiss();return;}
         if(!example&&!TargetCurrent(target)){

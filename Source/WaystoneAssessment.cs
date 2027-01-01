@@ -1,43 +1,23 @@
 using FacetLink;
+using static FacetLink.MapCopy;
 namespace Facet;
 
 internal static partial class MapAssessment
 {
-    const string Effectiveness="Monster Effectiveness",MonsterRarity="Monster Rarity",
-        ItemRarity="Item Rarity",Pack="Pack Size",Drops="Waystone Drop Chance";
-    // The rewards are fixed per affix, even on a bad danger roll. The two
-    // "magic and rare" lines describe one contribution to Monster Rarity.
-    static readonly (string Tail,string Field,string Label)[] Payouts=[
-        ("% more Effectiveness",Effectiveness,"effectiveness"),
-        ("% more Magic and Rare Monsters",MonsterRarity,"monster rarity"),
-        ("% more Rarity of Items found in this Area",ItemRarity,"item rarity"),
-        ("% more Pack size",Pack,"pack size"),
-        ("% more Waystones found in Area",Drops,"Waystones")
-    ];
     static void Waystone(Result a,MapCopy copy){
-        var sums=new Dictionary<string,int>();
         var rows=new List<RollInfo>();
         foreach(var roll in copy.Rolls){
             string reward="",sustain="";
-            foreach(var line in roll.Mod.Text.Split('\n')){
-                foreach(var (tail,field,label) in Payouts){
-                    if(!line.EndsWith(tail,StringComparison.Ordinal))continue;
-                    int bonus=First(line);
-                    sums[field]=sums.GetValueOrDefault(field)+bonus;
-                    string amount=$"+{bonus}% {label}";
-                    if(field==Drops)sustain=amount;else reward=amount;
-                }
+            foreach(var (bonus,field,label) in copy.Bonuses(roll)){
+                string amount=$"+{bonus}% {label}";
+                if(field==Drops)sustain=amount;else reward=amount;
             }
             if(reward==""||sustain==""){Incomplete(a,copy,"Unverified bonus");return;}
             rows.Add(new(roll.Text,roll.Mod.SideName+" · "+roll.Mod.Name,"",sustain,reward));
         }
         // Zero lines can be omitted. Never manufacture a missing non-zero
         // bonus, infer an affix from a total, or grade inconsistent copies.
-        foreach(var (_,field,_) in Payouts){
-            if(copy.Header.GetValueOrDefault(field)!=sums.GetValueOrDefault(field)){
-                Incomplete(a,copy,"Reward totals differ");return;
-            }
-        }
+        if(!copy.CheckTotals()){Incomplete(a,copy,"Reward totals differ");return;}
         int e=copy.Header.GetValueOrDefault(Effectiveness),m=copy.Header.GetValueOrDefault(MonsterRarity),
             i=copy.Header.GetValueOrDefault(ItemRarity),p=copy.Header.GetValueOrDefault(Pack),
             w=copy.Header.GetValueOrDefault(Drops),count=copy.Rolls.Count;

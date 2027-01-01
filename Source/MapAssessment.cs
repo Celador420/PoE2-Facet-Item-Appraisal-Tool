@@ -1,9 +1,8 @@
 using FacetLink;
 namespace Facet;
 
-// Both views consume this one local verdict. There is deliberately no price,
-// trade recipe, or gear tier score for a map. "Strong" means good for the
-// stated farm. An especially useful combination is an invitation to compare.
+// Both views consume this local farming verdict. The separate ask line uses
+// only listings the player already loaded. A sale price cannot change a grade.
 internal sealed record MapReview(Reading[] Fields,GearInfo Details,string Context);
 
 internal static partial class MapAssessment
@@ -78,7 +77,10 @@ internal static partial class MapAssessment
             BossQty=>$"{n(id)}% boss quantity",BossRarity=>$"{n(id)}% boss rarity",ExpRarity=>$"{n(id)}% Expedition monster rarity",
             _=>r[id].Text
         };
-        string pair(string first,string second)=>what(first)+" + "+what(second);
+        string pair(string first,string second){
+            string tail=what(second);
+            return what(first)+(tail.StartsWith('+')?" ":" + ")+tail;
+        }
         string headline=what(top[0].Mod.Id);
         if(top.Count>1&&Priority(top[1].Mod.Id)>0&&pair(top[0].Mod.Id,top[1].Mod.Id).Length<=80)
             headline=pair(top[0].Mod.Id,top[1].Mod.Id);

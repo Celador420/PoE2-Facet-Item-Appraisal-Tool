@@ -349,6 +349,7 @@ internal static partial class Check
         await FamilyChecks(services,seen,Build,Payload);
         await ReducedChecks(services,Build,Payload);
         await GuardChecks(services,samples);
+        await CheckMapBook(services);
         Console.WriteLine($"Paired comparison checks passed: {passes}.");
     }
     static async Task ComplexityChecks(List<TradeFilter> fields)

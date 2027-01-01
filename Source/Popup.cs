@@ -97,6 +97,7 @@ internal static partial class Cards
     public static FrameworkElement Metrics(Result a,bool compact=false,bool linkedQuick=false,AskUpdate? quote=null){
         var price=a.Price;
         var readings=Facts(a,compact);
+        if(a.Map!=null)linkedQuick=false; // Never replace a hazard or revives with pricing.
         if(linkedQuick&&quote is {State:AskState.Suggested,Valid:true} ask){
             readings[2]=("Price confidence",ask.Grade,"Similar listings",ask.Grade=="Medium"?Mint:Gold);
             readings[3]=("Suggested ask",ask.Amount,"Asking prices",Mint);

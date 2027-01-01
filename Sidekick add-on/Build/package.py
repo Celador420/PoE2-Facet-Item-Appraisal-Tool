@@ -29,7 +29,7 @@ sys.path.insert(0,str(root.parent/'Build/Partner'))
 from partner_trust import trusted
 check(proof['sha']==source and trusted(proof,official),'unknown source')
 bridge=logtext(verify/'Bridge.log')
-check('160 passed, 0 failed' in bridge and 'PASS listing evidence' in bridge and 'PASS failure handling' in bridge and 'PASS manual editor' in bridge and 'PASS editor replay linked' in bridge and 'PASS nine Spirits' in bridge and 'PASS 485 checks' in bridge and 'PASS serialized queries' in bridge and 'PASS rejected filter' in bridge and 'PASS Ritual' in bridge and '79.Price' in bridge, 'run integration checks first')
+check('169 passed, 0 failed' in bridge and 'PASS listing evidence' in bridge and 'PASS failure handling' in bridge and 'PASS manual editor' in bridge and 'PASS editor replay linked' in bridge and 'PASS nine Spirits' in bridge and 'PASS 485 checks' in bridge and 'PASS serialized queries' in bridge and 'PASS rejected filter' in bridge and 'PASS Ritual' in bridge and '79.Price' in bridge, 'run integration checks first')
 new_module=module.read_bytes()
 check(new_module==(root/'Tests/bin/Release/net10.0'/mod).read_bytes(),'different module in test harness')
 check(folder.resolve()==folder and not folder.is_symlink(),'unexpected output folder')

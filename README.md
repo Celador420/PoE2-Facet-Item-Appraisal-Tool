@@ -1,10 +1,10 @@
 # Facet for Path of Exile 2
 
-**Facet 0.9.5** · Sidekick 2026.12.9 · Windows x64 · English game client
+**Facet 0.9.6** · Sidekick 2026.12.9 · Windows x64 · English game client
 
 Hover over an item and press **Ctrl+D** to see which modifiers work together and how well they rolled. Pick the stats you care about and click **Search** when you want listings.
 
-**[Download Facet 0.9.5 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.5/Facet-Setup-0.9.5.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.5/Sidekick-Facet-0.9.5-SK2026.12.9-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.5) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
+**[Download Facet 0.9.6 for Windows](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.6/Facet-Setup-0.9.6.exe)** · [Portable ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.6/Sidekick-Facet-0.9.6-SK2026.12.9-Windows-x64.zip) · [Release notes and checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/tag/v0.9.6) · [21-second demo](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.5.0/Facet-0.5.0-demo.mp4)
 
 Setup includes both Facet and its paired Sidekick. You can bind either action to a mouse side button in the tray shortcut editor.
 
@@ -32,7 +32,9 @@ Hover a rolled item and press **Ctrl+Alt+D** to sort it immediately. **Ctrl+D** 
 - **Expedition Tablets** flag an additional Verisium Remnant with an additional random map modifier or an additional Runic modifier. Increased Verisium drops and extra Runic Monster Markers have different effects. Strong numerical rolls can be ordinary for resale.
 - **Tablets** show the mean position of variable rolls within their ranges and the number at maximum. Fixed effects and remaining uses are separate. **Unverified** means a line, combination or reward total needs checking.
 
-[How the grades work](docs/Map-rolls.md)
+**To compare prices**, use **Search** in Ctrl+D once. The result shows asking prices from the listings you loaded. Both shortcuts can then reuse those asks for comparable drops. At least five different sellers must agree in one currency for an estimate. A farming grade can be strong even when similar Waystones sell cheaply.
+
+History stays in Sidekick’s memory for up to two hours. Closing Sidekick or changing leagues clears it. [How grades and recent asks work](docs/Map-rolls.md)
 
 ### Use fewer filters
 

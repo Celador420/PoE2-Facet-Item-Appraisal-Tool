@@ -89,7 +89,16 @@ internal sealed class QuickPricing(IServiceScopeFactory scopes,FacetInbox inbox)
         if(request.Action!=CardAction.Quick||!job.Claim())return;
         try{
             var raw=await job.Reply.ConfigureAwait(false);
-            if(!inbox.Current(job)||!raw.CanCompare)return;
+            if(!inbox.Current(job))return;
+            if(raw is {Map:{} target,Caution:null}){
+                // Local history only. No stat planning, search or provider refresh.
+                await using var scope=scopes.CreateAsyncScope();
+                string league=PriceReads.League(scope.ServiceProvider);
+                var quote=MapBook.Session.Lookup(target,league);
+                if(inbox.Current(job))await inbox.Complete(job,new(request.Number,AskState.MapAsks,Map:quote)).ConfigureAwait(false);
+                return;
+            }
+            if(!raw.CanCompare)return;
             if(Interlocked.CompareExchange(ref occupied,1,0)!=0){
                 await inbox.Complete(job,new(request.Number,AskState.Busy)).ConfigureAwait(false);
                 return;

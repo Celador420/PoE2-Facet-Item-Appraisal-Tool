@@ -16,14 +16,15 @@ namespace Sidekick.Modules.Items.FacetLink;
 // Only the identity of the submitted item and selected stat lines is captured.
 // Keep a reference to the exact response. Never re-use the display after a clear,
 // a different item, or an earlier request completing behind a more recent one.
-internal sealed record AskSearch(Guid Subject, Stat[] Selected, (string Id,double? Min,double? Max)[] Pseudos, TradeSearchResult? Response=null)
+internal sealed record AskSearch(Guid Subject, Stat[] Selected, (string Id,double? Min,double? Max)[] Pseudos, TradeSearchResult? Response=null, MapBatch? Batch=null)
 {
-    internal static AskSearch? Capture(Item item, IEnumerable<TradeFilter> filters){
+    internal static AskSearch? Capture(Item item, IEnumerable<TradeFilter> filters,IServiceProvider? services=null){
         if(!FacetSession.Connected || item.Game!=GameType.Poe2)return null;
         try{
             var fields=All(filters).Where(f=>f.Checked).ToArray();
             return new(item.Id,fields.OfType<StatFilter>().Select(f=>TradeRows.Original(f.Stat)).Distinct().ToArray(),
-                fields.OfType<PseudoFilter>().Select(f=>(f.Stat.Id??"",f.Min,f.Max)).ToArray());
+                fields.OfType<PseudoFilter>().Select(f=>(f.Stat.Id??"",f.Min,f.Max)).ToArray(),
+                Batch:MapBatch.Start(item,services));
         }catch(Exception){return null;} // Unfamiliar controls cannot interrupt native Search.
     }
     static IEnumerable<TradeFilter> All(IEnumerable<TradeFilter> filters){
@@ -53,7 +54,7 @@ internal static partial class AskEvidence
     static readonly Regex Spaces=new(@"\s+",RegexOptions.CultureInvariant);
     static readonly Regex AddedRange=new(@"^adds ([0-9.]+)\s*[-–]\s*([0-9.]+) ",RegexOptions.CultureInvariant);
     static readonly Regex Absolute=new(@"(?:level of|additional (?:arrow|projectile)|number of|charm slots|per |reduced |less |damage taken|[0-9] seconds)",RegexOptions.CultureInvariant);
-    static string? Denomination(string? name)=>name?.Trim().ToLowerInvariant() switch{
+    internal static string? Denomination(string? name)=>name?.Trim().ToLowerInvariant() switch{
         "exalted" or "exalted-orb" or "exalted orb" or "ex"=>"Ex",
         "chaos" or "chaos-orb" or "chaos orb"=>"Chaos",
         "divine" or "divine-orb" or "divine orb" or "div"=>"Div",

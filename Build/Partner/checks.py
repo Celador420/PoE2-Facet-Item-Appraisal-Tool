@@ -89,14 +89,14 @@ def build(work,source,old_zip,v,sk,notice,tools,total):
     notice('Building and testing the paired Windows package')
     invoke(work,source,'Build.log',pwsh+[source/'Build-Local.ps1','-Kit',inputs,'-Output',out,'-Portable'],3600)
     assert_log(work/'Build.log','Verified installer','Verified portable package','Verified the local build')
-    assert_log(work/'Build.log','Facet comparison checks passed:', 'Paired comparison checks passed:',
+    assert_log(work/'Build.log','Map history checks passed: 57.', 'Facet comparison checks passed:', 'Paired comparison checks passed:',
                'Paired filter coverage: 27 labels, 26 candidate sets.',
                'Reduced modifier requests:', 'Reduction audit:', 'Saved session checks passed.',
                'Ritual cache checks passed.')
     share,=list((out/'Verification').glob('Share-*'))
     evidence=share/'Verification'
     assert_log(evidence/'File checks.txt','954 release files identical','Nine regression reports reproduced')
-    assert_log(share/'Pair.txt','497 Sidekick checks','160 Facet checks')
+    assert_log(share/'Pair.txt','497 Sidekick checks','169 Facet checks')
     assert_log(share/'Launch.txt','standalone passed','paired passed')
     for name in ('Basics','Visual','BookUI','Catalogues'):
         assert_log(evidence/(name+'.log'),'passed, 0 failed')

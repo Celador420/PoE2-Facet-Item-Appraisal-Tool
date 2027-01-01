@@ -87,7 +87,10 @@ def advance(root, previous, target, sk):
 
 def feature_title(v,feature):
     # A subsequent feature or automatic Sidekick build must not inherit these notes.
-    return 'Waystones and Expedition Tablets' if feature and v=='0.9.5' else None
+    if not feature:
+        return None
+    return {'0.9.5':'Waystones and Expedition Tablets',
+            '0.9.6':'Recent map and tablet asks'}.get(v)
 
 
 def notes(v,sk,oldsk,feature):
@@ -104,6 +107,14 @@ def notes(v,sk,oldsk,feature):
              'Verisium Remnant paired with an extra Runic modifier or a random map modifier. '
              'Use the result to sort items. Both checks are local and make no automatic trade request.'
              if feature else 'The paired catalogue has been checked against the native Sidekick parser and trade requests.')
+    if feature and v=='0.9.6':
+        change=('**Recent asks for T15 and T16 Waystones and rolled tablets.** Search once in Ctrl+D. '
+                'Recheck similar drops with either shortcut to see comparable asking prices beside the farming grade. '
+                'The shortcuts make no automatic trade request for these items.')
+        details=('**One vote per seller.** Facet estimates an ask only when at least five independent sellers '
+                 'agree in the same currency. Sparse or conflicting offers stay labelled as asks. '
+                 'History stays in memory for up to two hours and clears when Sidekick closes or you switch leagues. '
+                 'See [how matches work]('+PUBLIC+'/blob/v'+v+'/docs/Map-rolls.md#recent-asking-prices).')
     if sk=='2026.12.9':
         details+=('\n\nThe official Sidekick Windows ZIP matched the publisher’s SHA-256. '
                   'The upstream source commit was unsigned. This pair uses the specifically reviewed revision '

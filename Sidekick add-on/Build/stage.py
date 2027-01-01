@@ -147,6 +147,18 @@ if '--baseline' not in sys.argv:
         if p.suffix in ('.cs','.razor'):
             shutil.copyfile(p,extra/p.name)
     shutil.copyfile(root.parent/'Source/LinkWire.cs',extra/'LinkWire.cs')
+    shutil.copyfile(root.parent/'Source/MapRolls.cs',extra/'MapRolls.cs')
+    shutil.copyfile(root.parent/'Source/MapAsks.cs',extra/'MapAsks.cs')
+    # Trade rows and advanced copies must use the same checked affix pools.
+    folder=root.parent/'Catalogues/Data'
+    raw=(folder/'crafting.json').read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=json.loads((folder/'manifest.json').read_text('utf-8-sig'))['catalogues']['crafting.json']:
+        raise ValueError('Map catalogue hash mismatch')
+    book=json.loads(raw)
+    pools={base:[dict(book['mods'][k],id=k) for k in book['pools'][b['pool']]]
+           for base,b in book['bases'].items()
+           if b['slot']=='Tablet' or base in ('Waystone (Tier 15)','Waystone (Tier 16)')}
+    (dest/'MapPools.json').write_text(json.dumps(pools,separators=(',',':'),sort_keys=True),encoding='utf-8')
     shutil.copyfile(root.parent/'Source/TradeFamily.cs',extra/'TradeFamily.cs')
     shutil.copyfile(root.parent/'Source/Reduction.cs',extra/'Reduction.cs')
     # Both modules use the same verified English trade dictionary. Emit
@@ -246,6 +258,7 @@ if '--baseline' not in sys.argv:
     # Tie a read-only snapshot of selected stats to the result object. Keep all
     # publisher search and pagination calls intact. A clear invalidates its token.
     svc='Trade/TradeService.cs'
+    edit(svc,'    IItemTradeService itemTradeService\n)', '    IItemTradeService itemTradeService,\n    IServiceProvider? facetProvider = null\n)')
     edit(svc,'    public event Action? Changed;', '''    public event Action? Changed;
     internal FacetLink.AskSearch? FacetSearch { get; private set; }
     internal FacetLink.RejectedFilter? Rejected { get; private set; }''')
@@ -332,7 +345,7 @@ if '--baseline' not in sys.argv:
         if (current?.Invoke() == false) return;
         Clear(true);
         var owner = TradeItems;
-        var submitted = FacetLink.AskSearch.Capture(item, filters);
+        var submitted = FacetLink.AskSearch.Capture(item, filters, current == null ? facetProvider : null);
         using var failure = new FacetLink.TradeFailure();
         try
         {
@@ -370,6 +383,7 @@ if '--baseline' not in sys.argv:
         var ids = ItemTradeResult.Result.Skip(TradeItems.Count).Take(10).ToList();''')
     edit(svc,'            TradeItems.AddRange(result);','''            if (!ReferenceEquals(owner, TradeItems)) return;
             if (result.Count == 0) ResultError = "Listings could not be loaded. Search again later.";
+            else FacetLink.MapBook.RecordPage(facetProvider, FacetSearch, ItemTradeResult, ids, result);
             TradeItems.AddRange(result);''')
     edit(svc,'        catch (SidekickException e)\n        {\n            ResultError = e.Message;\n        }','''        catch (Exception e)
         {

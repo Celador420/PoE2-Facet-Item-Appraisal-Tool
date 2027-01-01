@@ -9,13 +9,14 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 namespace FacetLink;
 internal enum CardAction { Sidekick=1, Quick=2, Missing=3, Clear=4, Price=5 }
-internal enum AskState { Waiting, Suggested, Few, Spread, NoMatches, Manual, Failed, Busy, TimedOut, Insufficient }
+internal enum AskState { Waiting, Suggested, Few, Spread, NoMatches, Manual, Failed, Busy, TimedOut, Insufficient, MapAsks }
 // No listing text, seller identity, currency conversions or arbitrary messages cross the pipe.
 // Observed asks have a separate type. They never qualify as a suggested price.
 internal enum AskKind { None, Similar, Filtered }
 internal enum AskReason { None, Filters, Properties, Stats, Few, Old, Mixed, Wide, Empty, Different, NoPrice, CheckItem, Equipment }
 internal sealed record AskUpdate(long For,AskState State,string Amount="",string Grade="",
-    AskKind Kind=AskKind.None,int Sellers=0,AskReason Reason=AskReason.None){
+    AskKind Kind=AskKind.None,int Sellers=0,AskReason Reason=AskReason.None,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] MapQuote? Map=null){
     private static bool Price(string? text,bool range){
         if(text is not {Length:>0 and <=42}||
             !System.Text.RegularExpressions.Regex.IsMatch(text,@"\A[0-9]{1,10}(?:\.[0-9]{1,4})?(?:–[0-9]{1,10}(?:\.[0-9]{1,4})?)? (Ex|Chaos|Div|Regal|Alch|Vaal|Chance|Annul|Mirror|Transmute|Aug|Artificer)\z"))return false;
@@ -32,6 +33,9 @@ internal sealed record AskUpdate(long For,AskState State,string Amount="",string
     internal bool Valid {
         get{
             if(For<=0||State==AskState.Waiting||!Enum.IsDefined(State)||!Enum.IsDefined(Reason)||!Enum.IsDefined(Kind))return false;
+            if(State==AskState.MapAsks)return Map is {Valid:true}&&Kind==AskKind.None&&Sellers==0&&
+                Reason==AskReason.None&&Amount==""&&Grade=="";
+            if(Map!=null)return false;
             if(Kind!=AskKind.None)return State is AskState.Manual or AskState.Spread or AskState.Few&&
                 Sellers is >=1 and <=10&&Reason!=AskReason.None&&Grade==""&&Price(Amount,true);
             if(Sellers!=0)return false;
@@ -60,7 +64,8 @@ public sealed record ResolvedRoll(string Label,string StatId,double Value);
 public sealed record RollIdentity(string Base,string Kind,string Rarity,int Level,bool Corrupted,bool Fractured,
     bool Desecrated,bool Runes,int Ward,string? CatalystLine=null);
 public sealed record Brief(string Name,string Meta,string Title,string Reason,string Tone,string Stats,
-    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null,ResolvedRoll[]? Resolved=null,RollIdentity? Identity=null)
+    Reading[] Metrics,Comparison[] Focus,string? Caution,string[]? Properties=null,ListingBasis? Basis=null,GearMinimum[]? Totals=null,string? CatalogueNotice=null,GearInfo? Gear=null,decimal? ExchangeEx=null,int Units=1,ExchangeInfo? Market=null,ResolvedRoll[]? Resolved=null,RollIdentity? Identity=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] MapTarget? Map=null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool CanCompare=>Caution==null&&Metrics.Length==4&&Basis is {Limit:null,Base.Length:>0} basis&&

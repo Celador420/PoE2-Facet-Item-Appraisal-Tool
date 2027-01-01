@@ -2,6 +2,27 @@
 
 Use **Ctrl+Alt+D** for the quick card or **Ctrl+D** for the same result with expandable roll details. Both use the copied text and Facet's local catalogue. Neither sends a trade search for these items. You can still run a manual search in Sidekick.
 
+## Recent asking prices
+
+1. Open a T15 or T16 Waystone or a rolled tablet with **Ctrl+D**. Choose your filters and press **Search**. Facet checks the listings Sidekick actually loaded. Loading another page adds those rows.
+2. Check another item with either shortcut. If you have enough similar offers, the card shows an **Estimated ask** and a seller count. The farming grade and warnings do not change with prices.
+3. For a fresh comparison use **Search** again. The open results use only that request. A failed or empty search cannot silently fall back to an older price.
+
+**Reading the line**
+
+- **Similar ask** or **Similar asks** shows the direct evidence when an estimate would be premature. **Wider asks** means only looser comparisons were available. **Asks vary** warns that close matches have widely different prices.
+- **Estimated ask** uses the lower middle of the supported cluster. Facet counts one comparable item per seller. A currency needs a majority of sellers. At least five sellers and 80% of that currency’s sample must be within 20% of its lower median and listed within the last 12 hours. Other currencies remain separate. Facet never converts them to reach the threshold.
+- **No recent asks** means a manual search could help. **No comparable asks** means the loaded results did not supply a usable match. The total number of matching search results contributes no price information.
+- Search results can favour cheaper or more narrowly filtered listings. An asking price is what a seller requested. A buyer may pay a different amount, and an offer can disappear. The thresholds are heuristics, with no measured sale accuracy.
+
+**What counts as similar**
+
+Waystones must match tier, rarity, corruption, remaining revives and actual modifier count. Two lines on the same modifier count once. Facet checks the five reward totals against the recognised effects. Comparison uses the reward mix and screens for differences in danger. A large gap in one reward can exclude a listing even when the Expedition grades match. The effect on your own build can still differ.
+
+Tablets must match base, rarity, corruption, remaining uses and the complete effect combination. A maximum roll and a lower one can give a wider comparison at most. Incomplete copies, ambiguous effects, special variants and unreconciled totals stay out of estimates.
+
+Only successful manual result pages can contribute asks. The in-memory history is limited to 1,600 listings in the active league, each for at most two hours from observation. It uses session-specific tokens for duplicate listings and sellers. It stores no seller names, copied text, trade URLs or screenshots. Refreshing a card cannot extend an observation. Switching leagues or exiting Sidekick clears it. Listed times older than 24 hours are excluded. The displayed age is the oldest observation used.
+
 ## Expedition Tablets
 
 Read the action first. **Check price first** protects a valuable combination even when the individual rolls are low. **Use for XP** or **Use normally** can appear alongside excellent rolls. A high roll tells you where the number landed within its range. It says nothing about how many people want that effect.

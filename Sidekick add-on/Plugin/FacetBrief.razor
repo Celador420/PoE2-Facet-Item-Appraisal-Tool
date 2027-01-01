@@ -92,6 +92,18 @@
                         </div>
                     }
                 </div>
+                @if(mapAsks is {Valid:true} asksForMap)
+                {
+                    <div class="fc-price @(asksForMap.Estimate.HasValue?"fc-advice":"")">
+                        <span><b>@asksForMap.Title</b> @asksForMap.Detail</span>
+                        @if(asksForMap.Main!=null)
+                        {
+                            <details><summary>Compare asks</summary>
+                                <p>@asksForMap.Explain(brief.Map?.Rewards==null, Offers?.TradeItems.Count??0)</p>
+                            </details>
+                        }
+                    </div>
+                }
                 @if(view.History is {} history)
                 {
                     <div class="fc-price">@history</div>
@@ -173,6 +185,25 @@
         catch(InvalidOperationException){return null;}
     }
     private AskCard? evidence;
+    private MapQuote? mapAsks;
+    private System.Threading.CancellationTokenSource? mapTimer;
+    private async Task RefreshAtExpiry(int seconds,System.Threading.CancellationToken token){
+        try{
+            await Task.Delay(TimeSpan.FromSeconds(seconds),token);
+            if(disposed||token.IsCancellationRequested)return;
+            await InvokeAsync(()=>{
+                if(disposed||token.IsCancellationRequested)return;
+                ReadAsks();
+                StateHasChanged();
+            });
+        }catch(OperationCanceledException){}catch(ObjectDisposedException){}
+    }
+    private void ClearMap(){
+        mapTimer?.Cancel();
+        mapTimer?.Dispose();
+        mapTimer=null;
+        mapAsks=null;
+    }
     private TradeService? subscribed;
     private Task<Brief>? active;
     private bool disposed;
@@ -191,7 +222,7 @@
             if(feed!=null)feed.Changed+=Refresh;
         }
         var pending=Reply;
-        if(active!=pending){current=null;evidence=null;active=pending;}
+        if(active!=pending){current=null;evidence=null;ClearMap();active=pending;}
         var answer=await pending;
         if(disposed||pending!=active)return;
         current=answer;
@@ -202,7 +233,19 @@
     }
     private void ReadAsks(){
         evidence=null;
+        ClearMap();
         if(current==null||Subject==null||Offers==null)return;
+        if(current.Map is {} target){
+            if(current.Caution!=null)return;
+            try{
+                mapAsks=MapBook.Session.Editor(Subject,target,Offers,League());
+                if(mapAsks.Main!=null){
+                    mapTimer=new();
+                    _=RefreshAtExpiry(Math.Min(60,MapQuote.Lifetime-mapAsks.AgeSeconds),mapTimer.Token);
+                }
+            }catch(Exception){mapAsks=new(MapRead.Unavailable);}
+            return;
+        }
         try{evidence=AskEvidence.Read(Subject,current,Offers,DateTimeOffset.UtcNow);}
         catch(Exception){
             evidence=new AskCard(new("Price confidence","—","Check manually"),
@@ -218,6 +261,7 @@
     }
     public void Dispose(){
         disposed=true;
+        ClearMap();
         if(feed!=null)feed.Changed-=Refresh;
         if(subscribed!=null)subscribed.Changed-=Refresh;
     }

@@ -1,3 +1,4 @@
+using FacetLink;
 namespace Facet;
 
 internal sealed record Roll(double Value,SpanValue? Range)

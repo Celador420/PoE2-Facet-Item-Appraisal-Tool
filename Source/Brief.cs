@@ -37,6 +37,8 @@ internal static partial class Cards
             ExchangeEx:r.Item.Family is "Currency" or "Augment" && !r.Price.Disputed && r.Price.ForgeAt==0 &&
                 r.Price.Ex is >0 and <=1_000_000_000 ? (decimal)r.Price.Ex.Value : null,
             Units:Max(1,r.Item.Stack),
+            Map:r.Map!=null&&r.Item is {Map:{} copy,Mirrored:false,Sanctified:false,Unmodifiable:false,Fractured:false}
+                ?MapTarget.Create(new(r.Item.Base,r.Item.Rarity,r.Item.Corrupted),copy):null,
             Market:r.Item.Family is "Currency" or "Augment"?new ExchangeInfo(Settings.League,r.Price.Hour,
                 r.Price.Rates.Select(p=>new ExchangeRate(p.Currency,p.Count,p.Native,p.Ex)).ToArray(),
                 r.Price.Disputed,r.Item.Rarity=="Gem",
@@ -85,6 +87,11 @@ internal static partial class Cards
         var metrics=Metrics(a,linkedQuick:true,quote:quote);
         metrics.Margin=M(0,10,0,0);
         var main=Stack(VerdictRow(a,quote:quote),metrics);
+        if(a.Map!=null&&warning==null&&quote!=null){
+            var asks=quote is {State:AskState.MapAsks,Valid:true,Map:{} read}?read:
+                new MapQuote(quote.State==AskState.Waiting?MapRead.Loading:MapRead.Unavailable);
+            Txt(asks.Line,13,asks.Estimate!=null?Mint:asks.Main!=null?Sky:Muted,asks.Main!=null,true,M(2,9,0,0)).AddTo(main);
+        }
         string stats=Context(a);
         var extra=stats!=""&&stats!=a.Reason?stats:
             a.Price.Reference&&quote?.State is not (AskState.Waiting or AskState.Suggested)?"Name and base reference only · check this roll":

@@ -316,13 +316,16 @@ class Approval(unittest.TestCase):
         self.assertEqual(sums,''.join(sha(self.job/'Assets'/n)+'  '+n+'\n' for n in names[:3]))
 
     def test_feature_heading_and_notes_stay_together(self):
-        for v,feature in [('0.9.5',True),('0.9.5',False),('0.9.6',True),('0.9.6',False)]:
+        for v,feature in [('0.9.5',True),('0.9.5',False),('0.9.6',True),('0.9.6',False),('0.9.7',True)]:
             folder=self.job/'Assets'
             for name in filenames(v,'2026.12.9')[:3]:
                 store(folder/name,name.encode())
             data=versions.describe(folder,v,'2026.12.9','2026.12.8',feature)
             announced=feature and v=='0.9.5'
-            title='Waystones and Expedition Tablets' if announced else 'Sidekick 2026.12.9'
+            recent=feature and v=='0.9.6'
+            title='Waystones and Expedition Tablets' if announced else 'Recent map and tablet asks' if recent else 'Sidekick 2026.12.9'
+            self.assertEqual('two hours' in data['body'],recent)
+            self.assertEqual('five independent sellers' in data['body'],recent)
             self.assertEqual(data['title'],f'Facet {v} · {title}')
             self.assertEqual('Tier 15 and 16 Waystones' in data['body'],announced)
             self.assertEqual('Verisium Remnant' in data['body'],announced)

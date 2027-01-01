@@ -131,6 +131,18 @@ internal static partial class QA
         Check(app.Read(pair.Replace("Pack Size: +9%","")).Quality=="Unverified","Never estimate missing reward totals");
         Check(app.Read(pair.Replace("Pack Size: +9%","Pack Size: +9%\nPack Size: +9%")).Quality=="Unverified","Duplicate properties");
         Check(Cards.Paired(best,"Version changed").Caution=="Version changed","Data change remains visible");
+        var sample=Cards.Paired(best,null);
+        Check(sample.Map is {Effects.Length:8,Remaining:0}&&sample.Basis==null&&!sample.CanCompare,"price target without automatic gear search");
+        Check(Cards.Paired(app.Read(eight.Replace("+86%","+85%")),null).Map==null,"bad totals cannot match");
+        Check(Cards.Paired(app.Read(eight.Replace("Revives Available: 0 (augmented)\n","")),null).Map==null,"unknown revives cannot match");
+        Check(Cards.Paired(app.Read(eight.Replace("Corrupted","Twice Corrupted")),null).Map==null,"special corruption stays manual");
+        var quote=new AskUpdate(42,AskState.MapAsks,Map:new(MapRead.Estimate,new AskBand("Ex",5,6,7),Estimate:5,AgeSeconds:154));
+        var test=new Request(43,CardAction.Price,17,"",quote);
+        Check(Wire.Valid(test)&&Wire.Valid(JsonSerializer.Deserialize<Request>(JsonSerializer.Serialize(test))!),"bounded map reply roundtrip");
+        Check(!Wire.Valid(test with{Update=quote with{Map=new(MapRead.Estimate,new AskBand("Ex",5,6,2),Estimate:5)}}),
+            "few asks cannot be called an estimate");
+        Check(!Wire.Valid(test with{Update=quote with{Amount="5 Ex"}}),"mixed gear and map data");
+        Check(!Wire.Valid(test with{Update=quote with{For=44}}),"stale price association");
         Console.WriteLine($"Map checks · {n} catalogue endpoint copies, pairs, ambiguity, reward reconciliation and local cards");
     }
 }

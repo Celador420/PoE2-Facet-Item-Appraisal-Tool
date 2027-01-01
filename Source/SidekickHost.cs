@@ -145,7 +145,7 @@ internal sealed partial class Desk
             }
             string? caution=prefs.Market&&market.VersionChanged(catalogue.Build)?"Game data changed · verify tiers and ranges":null;
             var summary=Cards.Paired(a,caution);
-            if(quick&&!preview&&Popup.TargetCurrent(handle))popup?.Appraise(a,handle,prefs,caution,waitFor:summary.CanCompare?request.Number:0);
+            if(quick&&!preview&&Popup.TargetCurrent(handle))popup?.Appraise(a,handle,prefs,caution,waitFor:summary.CanCompare||summary is {Map:not null,Caution:null}?request.Number:0);
             if(prefs.Pinned||IsActive)Dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(UpdateIfVisible));
             return summary;
         }catch(Exception){return Brief.Error("Check manually","The item copy could not be assessed.");}

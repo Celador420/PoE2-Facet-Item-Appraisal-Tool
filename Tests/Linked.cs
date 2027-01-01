@@ -125,6 +125,10 @@ internal static partial class QA{
         }
         var suggested=new AskUpdate(42,AskState.Suggested,"16 Ex","Low");
         foreach(var state in Enum.GetValues<AskState>()){
+            if(state==AskState.MapAsks){
+                Check(!new AskUpdate(42,state).Valid,"map reply requires a complete summary");
+                continue;
+            }
             var quote=state==AskState.Suggested?suggested:new AskUpdate(42,state);
             var contents=Stack(Cards.QuickBar(item,true,()=>{},()=>{},()=>{}),Cards.QuickBody(item,null,quote));
             contents.Measure(new Size(Cards.QuickWidth,600));
@@ -209,6 +213,28 @@ internal static partial class QA{
         Hit(0);Check(!test.Held&&test.Timed,"unpin restarts timer");
         test.Appraise(item,win,prefs,null,true,43);
         Check(!test.Timed&&test.UpdateAsk(win,new(43,AskState.Few))&&test.Timed,"timer starts after final price or reason");
+        var stone=analyst.Read("Item Class: Waystones\nRarity: Rare\nSample Road\nWaystone (Tier 15)\n--------\n"+
+            "Monster Level: 79\nRevives Available: 0\nPack Size: +9%\nMonster Effectiveness: +13%\n"+
+            "Waystone Drop Chance: +40%\n--------\nItem Level: 82\n--------\n"+
+            "Monsters have 11% increased Attack, Cast and Movement Speed\nMonsters have 95% increased Stun Buildup\n--------\nCorrupted");
+        Check(stone.Map?.Fields[2].Value=="Speed + stun","Waystone risk example");
+        test.Appraise(stone,win,prefs,null,true,45);
+        Hit(0);
+        var mapPrice=new AskUpdate(45,AskState.MapAsks,Map:new(MapRead.Estimate,new AskBand("Ex",9,10,6),Estimate:9,AgeSeconds:720));
+        Check(!test.UpdateAsk(win,suggested with{For=45})&&test.UpdateAsk(win,mapPrice)&&test.Held,"pinned map accepts only its own reply");
+        var shownMap=test.Content;
+        long shownAt=Environment.TickCount64;
+        test.AgeMap(shownAt+20_000);
+        Check(ReferenceEquals(test.Content,shownMap),"map price steady within a minute");
+        test.AgeMap(shownAt+61_000);
+        Check(!ReferenceEquals(test.Content,shownMap)&&test.Held,"pinned map updates elapsed time");
+        shownMap=test.Content;
+        test.AgeMap(shownAt+6500*1000);
+        Check(!ReferenceEquals(test.Content,shownMap)&&test.Held&&test.IsVisible&&!test.Timed,"pinned price expired without dismissing grade");
+        shownMap=test.Content;
+        test.AgeMap(shownAt+7000*1000);
+        Check(ReferenceEquals(test.Content,shownMap),"expired price stays cleared");
+        Hit(0);
         test.Appraise(item,win,prefs,null,true,44);
         Hit(1);Check(!test.IsVisible&&!bar.IsVisible&&!test.Timed,"close leaves no hit surface or timers");
         Check(!test.UpdateAsk(win,suggested with {For=44})&&!test.IsVisible,"closed card cannot be resurrected");
