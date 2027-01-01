@@ -43,7 +43,7 @@ foreach($entry in $inputs.GetEnumerator()){Copy-BuildMember $kitRoot $entry.Key 
 $guide=Join-Path $work 'Data/Guide.html'
 $partner=Get-Content -LiteralPath (Join-Path $root 'Sidekick add-on/Verification/Publisher.json') -Raw |ConvertFrom-Json
 $partnerVersion=($partner.release -split '/v')[-1]
-$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.9.3').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
+$guideText=[IO.File]::ReadAllText($guide).Replace('Facet 0.5.0','Facet 0.9.4').Replace('Sidekick 2026.12.6',"Sidekick $partnerVersion")
 $guideText=$guideText.Replace("See the listings","Choose your filters")
 $guideText=$guideText.Replace("<p>Start here. Hover a drop and press the keys once. Facet chooses the useful combination, then Sidekick searches. You can inspect the filters on the left and the offers below the card.</p>","<p>Read the local assessment. Modifiers start unchecked. Choose any filters you want and click <b>Search</b> for listings. Opening the editor, changing items and resetting filters never start a trade search.</p>")
 $guideText=$guideText.Replace("Practice example · Fulgent Vessel","Example after Search · Fulgent Vessel")
@@ -66,7 +66,7 @@ foreach($dir in @('Source','Tests','Sidekick add-on\Plugin','Sidekick add-on\Tes
 foreach($file in @('Data\Facet.ico','Tests\comparison-cases.json','Build\Test-Installed.ps1','Build\uninstaller.py','Build\Uninstall\Remove.cs',
     'Sidekick add-on\NuGet.Config','Sidekick add-on\Verification\Publisher.json','Sidekick add-on\Verification\Upstream.json',
     'Sidekick add-on\Build\Generator\Generator.csproj','Sidekick add-on\Build\Module.csproj.template','Sidekick add-on\Plugin\UniqueSupplement.json',
-    'Sidekick add-on\Build\stage.py','Sidekick add-on\Build\package.py','Sidekick add-on\Build\vendor.py')){Copy-BuildMember $root $file}
+    'Build\Partner\partner_trust.py','Sidekick add-on\Build\stage.py','Sidekick add-on\Build\package.py','Sidekick add-on\Build\vendor.py')){Copy-BuildMember $root $file}
 foreach($dir in @('Verification\Screens','Sidekick add-on\Verification\Preview')){[void][IO.Directory]::CreateDirectory((Join-Path $work $dir))}
 if($Portable){
     foreach($part in @(

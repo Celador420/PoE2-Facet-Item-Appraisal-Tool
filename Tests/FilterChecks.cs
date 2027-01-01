@@ -16,10 +16,21 @@ internal static partial class QA
             "Review new or changed ambiguous labels and candidates before the next pairing");
         Check(ambiguous.Select(x=>string.Join(',',x.Value.Trade["explicit"].Order())).Distinct().Count()==26,
             "Two rarity labels share one set of IDs");
+        Check(new StatLine("20(15-25)% reduced Movement Speed Penalty while Readied",C,false).Direction==1,
+            "Reducing a movement penalty by more is beneficial");
         var analyst=new Analyst(C,new Market("",false));
         Brief Card(string text)=>Cards.Paired(analyst.Read(text),"Game data changed · verify tiers and ranges");
         var output=samples.ToDictionary(p=>p.Key,p=>new {Text=p.Value,Summary=p.Key is "gloves" or "shield"?
             Card(p.Value):Cards.Paired(analyst.Read(p.Value),null)});
+        foreach(var (name,effect,id,magnitude) in new[]{
+            ("Chronomancy Coffer Relic of Prestige","Monsters have 5% reduced Attack, Cast and Movement Speed\n9% chance to Avoid gaining an Affliction","3909654181",5),
+            ("Temporal Incense Relic of Prestige","Monsters have 7% reduced Attack, Cast and Movement Speed\n9% chance to Avoid gaining an Affliction","3909654181",7),
+            ("Urn Relic of the Pathfinder","18% reduced Slowing Potency of Debuffs on You","978111083",18),
+            ("Seal Relic of the Pathfinder","18% reduced Slowing Potency of Debuffs on You","978111083",18)}){
+            var brief=Card($"Item Class: Relics\nRarity: Magic\n{name}\n--------\nItem Level: 80\n--------\n{effect}");
+            Check(brief.Focus.Any(x=>x.StatId=="sanctum.stat_"+id&&x.Minimum==null&&x.Maximum==-magnitude),
+                "Relic reduction maximum matches copied roll on "+name);
+        }
         bool Has(Brief b,string id)=>b.Resolved?.Any(r=>r.StatId=="explicit.stat_"+id)==true;
         Check(Has(output["ruby"].Summary,"4147897060")&&Has(output["charm"].Summary,"2541588185"),
             "Block belongs to the jewel, Duration belongs to the charm");

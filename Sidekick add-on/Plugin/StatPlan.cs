@@ -127,6 +127,16 @@ public sealed class StatPlan
             (nativeRange||item.ItemClass?.Type==ItemClass.Gloves&&s.Text.EndsWith(" damage to Attacks",StringComparison.OrdinalIgnoreCase)&&
                 cue.Maximum==null&&cue.Minimum==Math.Round(s.AverageValue*.90,2));
         if((cue.Minimum!=null||cue.Maximum!=null)&&(!s.HasValues||s.Values.Count!=1&&!added))return false;
+        if(s.Definitions.Any(d=>Reduction.Is(d.Text))){
+            // Do not let an optional comparison put a positive magnitude back
+            // on a negative row, or quietly exclude the source item.
+            if(s.Values is not [var roll]||!double.IsFinite(roll)||roll==0||
+               s.Definitions.Any(d=>!Reduction.Is(d.Text)||Reduction.Sign(d.Text,cue.StatId,0)!=Math.Sign(roll)))return false;
+            if(cue.Minimum is {} low&&(!double.IsFinite(low)||Math.Sign(low)!=Math.Sign(roll)||low>roll)||
+               cue.Maximum is {} high&&(!double.IsFinite(high)||Math.Sign(high)!=Math.Sign(roll)||high<roll))return false;
+            var direction=Math.Sign(roll)*Reduction.Preference(s.Definitions[0].Text,relic);
+            if(direction<0&&cue.Minimum!=null&&cue.Maximum==null||direction>0&&cue.Maximum!=null&&cue.Minimum==null)return false;
+        }
         var probe=new StatFilter(s,item.Game){Checked=true,Min=cue.Minimum,Max=cue.Maximum};
         var q=new Query();
         probe.PrepareTradeRequest(q,item);

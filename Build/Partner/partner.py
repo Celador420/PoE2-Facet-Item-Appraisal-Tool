@@ -1,5 +1,6 @@
 """Verify the publisher build and repin an isolated source copy. Never touch the player folder."""
 import hashlib
+from partner_trust import trusted
 import json
 from pathlib import Path
 import re
@@ -101,10 +102,10 @@ def verify_publisher(rel, commit, tree, archive, pub, prev, baseline):
     revision = commit['sha']
     signature = commit['commit']['verification']
     require(re.fullmatch('[0-9a-f]{40}',revision) and commit['url']==API+PARTNER+'/commits/'+revision
-            and signature['verified'] is True and signature['reason']=='valid'
+            and re.fullmatch('[0-9a-f]{40}',commit['commit']['tree']['sha'])
             and not tree['truncated'] and tree['sha']==revision
             and tree['url']==API+PARTNER+'/git/trees/'+revision,
-            'An official verified tag commit and its complete recursive tree are required.')
+            'An official tag commit and its complete recursive tree are required.')
     require(archive.stat().st_size==file['size'] and 'sha256:'+sha(archive)==file['digest'],
             'Official Sidekick Windows SHA-256 or size mismatch.')
     require('sha256:'+sha(baseline)==pub['digest'], 'Wrong local Sidekick baseline.')
@@ -122,10 +123,11 @@ def verify_publisher(rel, commit, tree, archive, pub, prev, baseline):
             require((ver+'+'+revision).encode('utf-16le') in z.read('current/'+name),
                     'Publisher commit mismatch for '+name)
         module=digest(z.read('current/Sidekick.Modules.Items.dll'))
-    info=dict(source=commit['url'],sha=revision,verification=True,reason='valid',tree=commit['commit']['tree']['sha'],
+    info=dict(source=commit['url'],sha=revision,verification=signature['verified'],reason=signature['reason'],tree=commit['commit']['tree']['sha'],
               module=module,inputs=source_id(subset(tree)))
     data=dict(release=rel['html_url'],url=file['browser_download_url'],name=ASSET,digest=file['digest'],
               bytes=file['size'],matched=True)
+    require(trusted(info,data), 'Unsigned or unverified Sidekick revision. Review this exact source and Windows release first.')
     if sk==pinned:
         require(pub==data and prev==info, 'A released Sidekick version changed in place.')
     else:

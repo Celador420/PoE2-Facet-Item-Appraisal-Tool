@@ -119,12 +119,18 @@ internal static class Trade
                 if(line.Values.Length==1&&line.Direction!=0){
                     var val=line.Values[0];
                     var term=(line.Conditional?line.ScopeTerms:line.Terms).FirstOrDefault(t=>t.Trade.Values.Any(ids=>ids.Contains(line.TradeId)));
-                    double sign=line.TradeSign??(term?.Negate==true?-1:1);
+                    double sign=FacetLink.Reduction.Sign(line.Shape,line.TradeId,line.TradeSign??(term?.Negate==true?-1:1));
+                    if(sign==0)continue;
                     double v=val.Value*sign;
                     int dir=line.Direction*(int)sign;
                     double slack=!tight&&val.Range is {} r? (r.Hi-r.Lo)*(similar?.80:i.Jewel?.25:i.Unique?.12:.35):0;
                     double unit=v%1==0?1:.01;
                     double cut=Floor(slack/unit)*unit;
+                    if(FacetLink.Reduction.Is(line.Shape)){
+                        // Relic comparisons ask for the copied reduction or better.
+                        // A broad tolerance must never cross zero into an increase.
+                        cut=i.Kind=="Relic"?0:Min(cut,Max(0,Abs(v)-unit));
+                    }
                     if(dir>0){
                         min=Round(v-cut,2);
                         if(!tight&&i is {Kind:"Charm",Rarity:"Magic",Advanced:true,Partial:false}&&

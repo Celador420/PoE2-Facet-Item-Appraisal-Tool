@@ -7,13 +7,16 @@ dest=root/'Build/Module'
 plugin=root/'Plugin'
 sdk=root/'Vendor/sdk'
 stock=root/'Vendor/Stock/current'
-tag='7b9dce288bbfcb5138f752be57651735d9d3767f'
+tag='43687217a31059adf127b0364c849af61951a457'
 manifest=json.loads((root.parent/'Research/side-tree.json').read_text('utf-8-sig'))
 # Compare the compiled subset, not the revision of unrelated platform files.
 inputs=sorted(x['path']+':'+x['sha'] for x in manifest['tree'] if x['type']=='blob'
     and x['path'].startswith(('src/Sidekick.Modules.Items/','src/Sidekick.Localization.Generators/')))
 verified=json.loads((root/'Verification/Upstream.json').read_text('utf-8'))
-assert verified['sha']==tag and verified['verification'] and verified['reason']=='valid'
+sys.path.insert(0,str(root.parent/'Build/Partner'))
+from partner_trust import trusted
+if verified['sha']!=tag or not trusted(verified,json.loads((root/'Verification/Publisher.json').read_text('utf-8'))):
+    raise RuntimeError('Unverified Sidekick source')
 assert inputs and hashlib.sha256('\n'.join(inputs).encode()).hexdigest()==verified['inputs']
 for item in manifest['tree']:
     if item['type']!='blob' or not item['path'].startswith(('src/Sidekick.Modules.Items/','src/Sidekick.Localization.Generators/')):continue
@@ -30,14 +33,28 @@ def edit(file,old,new):
     assert s.count(old)==1,(file,old)
     p.write_text(s.replace(old,new),encoding='utf-8')
 if '--baseline' not in sys.argv:
-    # Only the signed-out branch changes. The native service owns sign-in,
-    # storage and expiry. No authentication request on startup or on search.
+    # Keep Sidekick's authentication service and storage. Replace just the
+    # status component lifecycle with SessionStatus.cs after reviewing its source.
     login='Authentication/AuthenticationStatus.razor'
+    original=(dest/login).read_text('utf-8-sig')
+    body=original[original.index('@code {'):]
+    assert hashlib.sha256(body.encode()).hexdigest()=='999d499869e3e7822f6582c751786c8fd68cece2aa845539e1f9cafc2d145a98','Review authentication status'
+    edit(login,body,'')
     edit('Authentication/AuthenticationResources.resx','Click to log in with your Path of Exile account.',
-        'Optional. Sign in with Path of Exile to use more filters per search. Your session stays in your Windows profile until it expires.')
+        'Optional. Sign in with Path of Exile to use more filters per search. Updates keep this Windows profile. Sign in again when the session expires.')
     edit(login,'Class="text-neutral-400! text-sm!">','Class="text-teal-300! text-sm!">')
-    edit(login,'@UiResources.Unauthenticated','@(UiResources.Unauthenticated.ToString() == "Unauthenticated" ? "Sign in for more filters" : UiResources.Unauthenticated.ToString())')
+    edit(login,'@UiResources.Unauthenticated','@(UiResources.Unauthenticated.ToString() == "Unauthenticated" ? (expired ? "Session expired · Sign in" : "Sign in for more filters") : UiResources.Unauthenticated.ToString())')
     edit(login,'bg-neutral-500','bg-teal-400')
+    edit(login,'<div class="flex flex-nowrap items-center gap-2">','<div class="flex flex-nowrap items-center gap-2" title="@ExpiryHint">')
+    edit(login,'@UiResources.Authenticated (@TokenRemainingString)','@UiResources.Authenticated@TokenRemainingString')
+    for colour,indent in (('green-600',20),('teal-300',24)):
+        style='Class="text-'+colour+'! text-sm!">'
+        edit(login,'OnClick="() => AuthenticationService.Authenticate(true)"\n'+' '*indent+style,'OnClick="SignIn" '+style)
+    edit(login,'<ButtonLink OnClick="() => AuthenticationService.Authenticate(true)"\n                    Class="text-blue-600! text-sm!">\n            @UiResources.Authenticating\n        </ButtonLink>',
+        '<span class="text-blue-600 text-sm">@UiResources.Authenticating</span>')
+    edit('Trade/Filters/Types/StatFilterComponent.razor',
+        '<div class="flex flex-col items-end justify-between gap-0.5">',
+        '<div class="flex flex-col items-end justify-between gap-0.5" title="@FacetLink.TradeRows.RangeHint(Filter)">')
     # The first number is from the item. The second is Sidekick's projection.
     for kind in ('Int','Double'):
         display='' if kind=='Int' else '.ToString("0.00", CultureInfo.InvariantCulture)'
@@ -131,6 +148,48 @@ if '--baseline' not in sys.argv:
             shutil.copyfile(p,extra/p.name)
     shutil.copyfile(root.parent/'Source/LinkWire.cs',extra/'LinkWire.cs')
     shutil.copyfile(root.parent/'Source/TradeFamily.cs',extra/'TradeFamily.cs')
+    shutil.copyfile(root.parent/'Source/Reduction.cs',extra/'Reduction.cs')
+    # Both modules use the same verified English trade dictionary. Emit
+    # only checked identifiers and simple, independently matched English labels.
+    import re
+    def reduction_table():
+        en=stock/'_data/poe2/en'
+        terms=json.loads((en/'trade-stats.json').read_text('utf-8-sig'))
+        definitions=json.loads((en/'stats.json').read_text('utf-8-sig'))
+        keys={v for d in definitions if ' reduced ' in d['text'].lower() for v in (d.get('tradeIds') or [])}
+        signs={}
+        labels={}
+        for term in terms:
+            tid=term['id']
+            if tid not in keys:continue
+            if not re.fullmatch(r'(?:[a-z]+\.stat_[0-9]+|pseudo\.pseudo_[a-z_]+)',tid):
+                raise ValueError('Review new reduction filter syntax')
+            label=term['text'].lower()
+            labels.setdefault(tid,set()).add(label)
+            signs.setdefault(tid,set()).update(sign for word,sign in [(' reduced ',1),(' increased ',-1)] if word in label)
+        if any(len(s)>1 for s in signs.values()) or len(signs)<1000 or signs.keys()!=keys:
+            raise ValueError('Conflicting or incomplete trade filter direction data')
+        result='// Generated from the pinned Sidekick PoE 2 trade inputs.\nnamespace FacetLink;\ninternal static partial class Reduction {\n'
+        for name,value in [('Direct',1),('Inverse',-1)]:
+            entries=sorted(k for k in signs if value in signs[k])
+            result+='    private static readonly System.Collections.Generic.HashSet<string> '+name+' = [\n'
+            result+=''.join('        "'+k+'",\n' for k in entries)+'    ];\n'
+        # Some fuzzy matches are exact except for case and the sign. Bind both
+        # the wording and every candidate ID. The same ID can otherwise turn a
+        # player's ailment duration into a filter for their beasts or vice versa.
+        pairs=set()
+        for d in definitions:
+            text=d['text'].lower()
+            ids=d.get('tradeIds') or []
+            if not d.get('matchedFuzzily') or not ids or not re.fullmatch(r'#% reduced [a-z ]+',text):continue
+            if all(labels.get(i) in ({text},{text.replace(' reduced ',' increased ')}) for i in ids):
+                pairs.update(i+'|'+text for i in ids)
+        result+='    private static readonly System.Collections.Generic.HashSet<string> ExactWording = [\n'
+        result+=''.join('        "'+k+'",\n' for k in sorted(pairs))+'    ];\n'
+        return result+'}\n'
+    rules=reduction_table()
+    for path in (root.parent/'Source',extra):
+        (path/'ReductionTable.g.cs').write_text(rules,encoding='utf-8',newline='\n')
     shutil.copyfile(root.parent/'Source/EffectiveStats.cs',extra/'EffectiveStats.cs')
     shutil.copyfile(root.parent/'Source/PairControl.cs',extra/'PairControl.cs')
     edit('Keybinds/PriceCheckItemKeybindHandler.cs','await settingsService.GetStringAsync(SettingKeys.KeyOpenPriceCheck)',
@@ -233,7 +292,7 @@ if '--baseline' not in sys.argv:
         var subject = Item;
         facetReady = false;
         TradeService.Clear();
-        var fields = await SmartSearch.Build(subject, PropertyParser, StatParser, PseudoParser, TradeFilterParser);
+        var fields = await SmartSearch.Build(subject, PropertyParser, StatParser, PseudoParser, TradeFilterParser, SettingsService);
         if (facetDisposed || generation != facetGeneration || subject != Item) return;
         StatPlan.OpenEditor(subject, fields);
         Filters = fields;
@@ -247,6 +306,8 @@ if '--baseline' not in sys.argv:
     edit(filt,'            await filter.Initialize(Item, SettingsService);','''            await filter.Initialize(subject, SettingsService);
             if (facetDisposed || generation != facetGeneration || subject != Item) return;''')
     edit(filt,'        StateHasChanged();','''        StatPlan.OpenEditor(subject, Filters);
+        await TradeRows.InitializeReductions(subject, Filters, SettingsService);
+        if (facetDisposed || generation != facetGeneration || subject != Item) return;
         TradeService.Clear();
         facetInstance++;
         facetRevision++;

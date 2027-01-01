@@ -96,6 +96,8 @@ internal sealed class StatLine
             "take #% of mana costs you pay for skills as physical damage" => 0,
             _=>Direction
         };
+        int preference=FacetLink.Reduction.Preference(Shape);
+        if(preference!=0)Direction=preference;
         if(Direction==0&&Regex.IsMatch(Shape,@"(?:resistance$|maximum (life|mana|energy shield)$|^adds # to # |increased (?:damage|attack speed|cast speed|critical|energy shield|armour|evasion)|to level of all|to (?:dexterity|intelligence|strength)$)"))Direction=1;
     }
 }

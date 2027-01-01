@@ -244,7 +244,8 @@ internal static partial class Check {
             var s=services.GetRequiredService<StatParser>();
             var ps=services.GetRequiredService<PseudoParser>();
             var t=services.GetRequiredService<TradeFilterParser>();
-            var f=await SmartSearch.Build(subject,p,s,ps,t);
+            var prefs=services.GetRequiredService<Sidekick.Common.Settings.ISettingsService>();
+            var f=await SmartSearch.Build(subject,p,s,ps,t,prefs);
             Is(!SmartSearch.Prepare(subject,f,pair with {Caution="new data"},out _,out _),"caution never triggers automatic query");
             Is(!SmartSearch.Prepare(subject,f,pair with {Focus=[pair.Focus[0],pair.Focus[1] with {StatId="explicit.stat_123"}]},out _,out _),"all or nothing");
             Is(!SmartSearch.Prepare(subject,f,pair with {Basis=pair.Basis! with {Base="Sapphire"}},out _,out _),"wrong base");
@@ -253,7 +254,7 @@ internal static partial class Check {
             fixtures["advanced"]=new(advanced,pair);
             foreach(var (key,fixture) in fixtures){
                 var item=parser.ParseItem(fixture.Text.ReplaceLineEndings("\r\n"));
-                bool ready=SmartSearch.Prepare(item,await SmartSearch.Build(item,p,s,ps,t),fixture.Summary,out var used,out var plan);
+                bool ready=SmartSearch.Prepare(item,await SmartSearch.Build(item,p,s,ps,t,prefs),fixture.Summary,out var used,out var plan);
                 Console.WriteLine($"Smart filter · {key}: {ready}, {used.Focus.Length}, {plan?.Count??0} controls, base {item.Type}, trade {item.TradeItem?.Type}");
                 Is(ready==(key is "advanced" or "campaign" or "unique" or "base82" or "ring"),"safe automatic mapping "+key);
             }
@@ -261,7 +262,7 @@ internal static partial class Check {
             foreach(var (label,x) in replay){
                 try{
                     var item=parser.ParseItem(x.Text.ReplaceLineEndings("\r\n"));
-                    var fields=await SmartSearch.Build(item,p,s,ps,t);
+                    var fields=await SmartSearch.Build(item,p,s,ps,t,prefs);
                     bool ok=SmartSearch.Prepare(item,fields,x.Summary,out var chosen,out var picks);
                     if(label is "high-bow" or "armour" or "fulgent" or "campaign" or "unique" or "base82" or "bow-jewel" or "split-jewel")
                         Is(ok,"detailed copy maps "+label);

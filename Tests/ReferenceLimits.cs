@@ -37,7 +37,7 @@ internal static partial class QA{
         var speed=Trade.Make(results["Speed + relics"])!;
         Check(speed.Filters.Count==2&&speed.Filters.Any(s=>s.Id=="sanctum.stat_1416455556"&&s.Min==9)&&speed.Filters.Any(s=>s.Id=="sanctum.stat_1680962389"&&s.Min==19),"Relic-specific identifiers");
         Check(Trade.Make(results["More choices"])!.Filters.Any(s=>s.Id=="sanctum.stat_3096446459"&&s.Max==-10),"Merchant discount filter sign");
-        Check(Trade.Make(results["Survival"])!.Filters.Any(s=>s.Id=="sanctum.stat_1890519597"&&s.Max==-11),"Negative monster damage is a relic-only signed filter");
+        Check(Trade.Make(results["Survival"])!.Filters.Any(s=>s.Id=="sanctum.stat_1890519597"&&s.Min==null&&s.Max==-12),"12% reduced monster damage is a Sanctum maximum of -12");
         Check(Trade.Make(results["Undying Hate"])!.Filters is [{Id:"explicit.stat_3418580811|26",Min:24860,Max:24860}],"Kurgal with his exact seed");
         Check(Trade.Make(results["Heroic Tragedy"])!.Filters is [{Id:"explicit.stat_3418580811|21",Min:1750,Max:1750}],"Vorana with exact seed");
         Check(Trade.Make(results["Flesh Crucible"])!.Filters.Any(f=>f.Id=="explicit.stat_3045154261"&&f.Min==-12&&f.Max==-12),"Penalty uses exact signed value");

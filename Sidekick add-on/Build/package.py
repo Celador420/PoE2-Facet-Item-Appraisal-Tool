@@ -10,8 +10,8 @@ official=json.loads((verify/'Publisher.json').read_text('utf-8-sig'))
 archive=root.parent/'Packages'/official['name']
 mod='Sidekick.Modules.Items.dll'
 module=root/'Build/Module/bin/Release/net10.0'/mod
-publisher_digest='8d850f0c61cd9317eb332447489ba6416bd2bb0807cfc609090fe526eb103c7c'
-source='7b9dce288bbfcb5138f752be57651735d9d3767f'
+publisher_digest='0baa42ed2e5f8e437f5b0f2bde9edacbb7b19221e39201d9458a95eb9eac8d37'
+source='43687217a31059adf127b0364c849af61951a457'
 def sha(data):
     return hashlib.sha256(data).hexdigest().upper()
 def filehash(path):
@@ -25,7 +25,9 @@ def logtext(path):
 check(sys.version_info>=(3,11),'Python 3.11+ required')
 check(archive.resolve().parent==root.parent/'Packages' and official['matched'] and official['digest']=='sha256:'+publisher_digest and filehash(archive).lower()==publisher_digest,'publisher ZIP digest mismatch')
 proof=json.loads((verify/'Upstream.json').read_text(encoding='utf-8-sig'))
-check(proof['sha']==source and proof['verification'] and proof['reason']=='valid','unknown source')
+sys.path.insert(0,str(root.parent/'Build/Partner'))
+from partner_trust import trusted
+check(proof['sha']==source and trusted(proof,official),'unknown source')
 bridge=logtext(verify/'Bridge.log')
 check('160 passed, 0 failed' in bridge and 'PASS listing evidence' in bridge and 'PASS failure handling' in bridge and 'PASS manual editor' in bridge and 'PASS editor replay linked' in bridge and 'PASS nine Spirits' in bridge and 'PASS 485 checks' in bridge and 'PASS serialized queries' in bridge and 'PASS rejected filter' in bridge and 'PASS Ritual' in bridge and '79.Price' in bridge, 'run integration checks first')
 new_module=module.read_bytes()
@@ -74,7 +76,7 @@ deploy(manifest,lines.encode('ascii'))
 check(not (folder/'Update.exe').exists() and not (folder/'sq.version').exists(),'installer files in custom edition')
 deps=json.loads((folder/'Sidekick.deps.json').read_text('utf-8-sig'))
 deployed=deps['targets'][deps['runtimeTarget']['name']]
-check(deployed['Sidekick.Web/2026.12.8']['dependencies']['Sidekick.Modules.Items']=='1.0.0','incompatible item ABI')
+check(deployed['Sidekick.Web/2026.12.9']['dependencies']['Sidekick.Modules.Items']=='1.0.0','incompatible item ABI')
 stock=root/'Vendor/Stock/current'
 check(filehash(stock/mod)==original,'verified upstream item module differs from pinned archive')
 summary=[f'Sidekick + Facet local edition · {datetime.datetime.now().astimezone().isoformat()}',

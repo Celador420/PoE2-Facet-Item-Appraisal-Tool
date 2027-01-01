@@ -51,7 +51,8 @@ internal static partial class Check {
                 continue;
             }
             var fields=await SmartSearch.Build(subject,services.GetRequiredService<PropertyParser>(),
-                services.GetRequiredService<StatParser>(),services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>());
+                services.GetRequiredService<StatParser>(),services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>(),
+                services.GetRequiredService<Sidekick.Common.Settings.ISettingsService>());
             async Task<string> Request(Item? source=null,List<TradeFilter>? selected=null){
                 capture.Body=null;
                 await api.Search(source??subject,selected??fields);
@@ -77,7 +78,23 @@ internal static partial class Check {
                     subject.Properties.Unidentified,used.Basis,used.Totals,statPlan=plan?.Count,
                     stats=subject.Stats.Select(x=>new{x.Text,x.HasTradeSupport,category=x.Category.ToString(),x.Values,
                         fuzzy=x.Definitions.Any(d=>d.MatchedFuzzily),ids=x.Definitions.SelectMany(d=>d.TradeIds??[]).Distinct()})};
-                output.Add(new{id,brief.CanCompare,prepared,quick,subject.Type,used.Focus,request,unresolved});
+                object? relic=null;
+                if(subject.ItemClass?.Type==Sidekick.Game.ItemClasses.ItemClass.SanctumRelic){
+                    StatPlan.OpenEditor(subject,fields);
+                    var rows=StatPlan.Flatten(fields).OfType<StatFilter>().ToArray();
+                    var reduced=rows.Where(f=>f.Stat.Definitions.Any(d=>Reduction.Is(d.Text))).ToArray();
+                    if(reduced is [var first]){
+                        first.Checked=true;
+                        var manual=await Request();
+                        var editorPlan=StatPlan.Create(subject,fields,brief);
+                        editorPlan?.Toggle();
+                        var suggestion=editorPlan==null?null:await Request();
+                        editorPlan?.Toggle();
+                        if(manual!=await Request())throw new Exception("Relic undo failed "+id);
+                        relic=new{manual,suggestion};
+                    }
+                }
+                output.Add(new{id,brief.CanCompare,prepared,quick,subject.Type,used.Focus,request,unresolved,relic});
                 continue;
             }
             var editor=await ManualEditor(services,subject,brief,id);

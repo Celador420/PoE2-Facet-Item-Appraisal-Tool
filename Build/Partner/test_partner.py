@@ -9,7 +9,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from shared import (API, ASSET, BOT, FACET, OWNER, PARTNER, PUBLIC, UPSTREAM,
                     Stop, asset, filenames, read, sha, store)
+import checks
 import partner
+import partner_trust
 import release
 import supplement
 import versions
@@ -102,6 +104,42 @@ class Service:
 
 
 class Rules(unittest.TestCase):
+    def test_scoped_review(self):
+        proof=dict(partner_trust.REVIEWED,verification=False,reason='unsigned',source=partner_trust.SOURCE)
+        origin=dict(release=partner_trust.TAG,digest=partner_trust.ZIP,bytes=106013627,matched=True,
+                    name=partner_trust.FILE,url=partner_trust.URL)
+        self.assertTrue(partner_trust.trusted(proof,origin))
+        for key in ('sha','tree','module','inputs','reason','verification','source'):
+            self.assertFalse(partner_trust.trusted(dict(proof,**{key:'changed'}),origin),key)
+        for key in ('release','digest','bytes','matched','name','url'):
+            self.assertFalse(partner_trust.trusted(proof,dict(origin,**{key:'changed'})),key)
+        future=dict(origin,release=UPSTREAM+'/releases/tag/v2027.1.1')
+        other=dict(proof,sha='b'*40)
+        self.assertFalse(partner_trust.trusted(other,future))
+        self.assertTrue(partner_trust.trusted(dict(other,verification=True,reason='valid'),future))
+
+    def test_staged_trade_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stock=Path(directory).resolve()/'stock'
+            packaged=stock.parent/'packaged'
+            for root in (stock,packaged):
+                data=root/'_data/poe2/en'
+                data.mkdir(parents=True)
+                for name in ('stats.json','trade-stats.json'):
+                    (data/name).write_bytes(name.encode())
+            (stock/'test.dll').write_bytes(b'test-only')
+            first=packaged/'_data/poe2/en/stats.json'
+            first.write_bytes(b'changed')
+            with self.assertRaises(Stop):
+                checks.stage_test_dependencies(stock,packaged)
+            self.assertEqual(first.read_bytes(),b'changed')
+            self.assertFalse((packaged/'test.dll').exists())
+            first.write_bytes(b'stats.json')
+            checks.stage_test_dependencies(stock,packaged)
+            self.assertEqual((packaged/'test.dll').read_bytes(),b'test-only')
+            with self.assertRaises(Stop):
+                checks.stage_test_dependencies(stock,packaged)
+
     def test_selection(self):
         self.assertIsNone(versions.plan('1.0.0','2026.12.8','2026.12.8','1.0.0',False))
         for sk in ['2026.12.10','2027.1.1']:
@@ -276,6 +314,18 @@ class Approval(unittest.TestCase):
             self.assertLess(body.index(names[1]),body.index('### What changed'))
         sums=read(self.job/'Assets'/names[-1])
         self.assertEqual(sums,''.join(sha(self.job/'Assets'/n)+'  '+n+'\n' for n in names[:3]))
+
+    def test_feature_heading_and_notes_stay_together(self):
+        for v,feature in [('0.9.4',True),('0.9.4',False),('0.9.5',True),('0.9.5',False)]:
+            folder=self.job/'Assets'
+            for name in filenames(v,'2026.12.9')[:3]:
+                store(folder/name,name.encode())
+            data=versions.describe(folder,v,'2026.12.9','2026.12.8',feature)
+            announced=feature and v=='0.9.4'
+            title='Reduced modifiers and login status' if announced else 'Sidekick 2026.12.9'
+            self.assertEqual(data['title'],f'Facet {v} · {title}')
+            self.assertEqual('Max −5' in data['body'],announced)
+            self.assertEqual('Session expired' in data['body'],announced)
 
     def test_wrong_asset_label(self):
         self.client.fail=2

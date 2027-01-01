@@ -127,7 +127,8 @@ class Desk:
                 previous=api(FACET,'releases/latest')
                 last=stable(previous,False)
                 archive,oldsk=versions.previous_zip(previous)
-                require(oldsk==pinned,'The approved partner and local checkout differ.')
+                transition=oldsk!=pinned and mode=='feature' and sk==pinned and versions.version(sk,True)>versions.version(oldsk,True)
+                require(oldsk==pinned or transition,'The approved partner and local checkout differ.')
                 target=versions.plan(current,pinned,sk,last,mode=='feature')
                 require(target is not None,'Already current.')
                 main=api(FACET,'git/ref/heads/main')['object']['sha']
@@ -151,13 +152,26 @@ class Desk:
                 kit=download(self.cache,previous,kit_asset['name'])
                 old_zip=download(self.cache,previous,archive['name'])
                 sdk=cached(self.cache,SDK_URL,SDK_HASH,Path(SDK).name,algo='sha512')
-                prior=rel if pinned==sk else api(PARTNER,'releases/tags/v'+pinned)
-                require(stable(prior,True)==pinned,'Previous partner tag changed.')
+                prior=rel if oldsk==sk else api(PARTNER,'releases/tags/v'+oldsk)
+                require(stable(prior,True)==oldsk,'Previous partner tag changed.')
                 old_archive=download(self.cache,prior,ASSET,True)
-                stock=old_archive if pinned==sk else download(self.cache,rel,ASSET,True)
+                stock=old_archive if oldsk==sk else download(self.cache,rel,ASSET,True)
                 commit,tree=partner.proof('v'+sk)
                 say('Checking changed Sidekick files and refreshing the source kit')
-                files=partner.repin(source,kit,assets/filenames(target,sk)[2],old_archive,stock,rel,commit,tree)
+                inputs=assets/filenames(target,sk)[2]
+                # A feature may include a reviewed upstream update. Reconstruct the
+                # transition independently from public main and compare every pin.
+                origin=source
+                if transition:
+                    origin=job/'Baseline'
+                    git(self.repo,'clone','--local','--no-hardlinks','--no-tags','--quiet','--no-checkout',self.repo,origin)
+                    git(origin,'checkout','--quiet','--detach',main)
+                    require(repository(origin)[0]==main and versions.pair(origin)==(last,oldsk),'Incorrect previous release.')
+                files=partner.repin(origin,kit,inputs,old_archive,stock,rel,commit,tree)
+                if transition:
+                    for relpath in ('build-inputs.json',partner.VERIFY+'Publisher.json',partner.VERIFY+'Upstream.json'):
+                        require(sha(origin/relpath)==sha(source/relpath),'Reviewed upstream pins differ: '+relpath)
+                    partner.kit_data(source,inputs)
                 versions.advance(source,previous,target,sk)
                 checks.restore(job,source,stock,sdk,target,sk,say,self.tools)
                 say('Cross-checking unique names and bases against two public catalogues')
@@ -174,7 +188,7 @@ class Desk:
                 candidate,tree_id=repository(source)
                 require(git(source,'rev-parse','HEAD^')==main,'The candidate must be based on approved main.')
                 store(job/'Provenance.json',dict(partner=rel['html_url'],windows=asset(rel,ASSET,True)['digest'],
-                       commit=commit['sha'],sourceVerified=True,changed=files,sdk=SDK_URL,sdkSHA512=SDK_HASH,
+                       commit=commit['sha'],sourceVerified=True,commitSignature=commit['commit']['verification']['reason'],changed=files,sdk=SDK_URL,sdkSHA512=SDK_HASH,
                        previous=previous['html_url'],previousZip=archive['digest'],kitSHA256=sha(kit),catalogue=report))
                 logs=checks.build(job,source,old_zip,target,sk,say,self.tools,report['scanned'])
                 require(logs['UniqueCases.json']==report['identities'],'The unique replay cases changed.')
@@ -219,7 +233,7 @@ class Desk:
         require(plain(job).parent==plain(self.workspace) and len(job.name)==12 and
                 all(c in '0123456789abcdef' for c in job.name) and self.receipt()[0]==draft and
                 plain(draft).parent==plain(self.drafts),'Refused an unexpected scratch path.')
-        for name in ('QA','Input','Cache','Replay','Native','Output','Source','Assets','Cleanup'):
+        for name in ('QA','Input','Cache','Replay','Native','Output','Source','Assets','Cleanup','Baseline'):
             folder=plain(job/name)
             require(folder.parent==job and folder.name==name,'Invalid staging directory.')
             if folder.is_dir():

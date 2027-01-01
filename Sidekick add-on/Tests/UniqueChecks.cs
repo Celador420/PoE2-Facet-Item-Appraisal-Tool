@@ -35,7 +35,8 @@ internal static partial class Check
         static string Header(UniqueKey row)=>$"Item Class: {row.Class}\r\nRarity: Unique\r\n{row.Name}\r\n{row.Base}\r\n--------\r\nItem Level: 82";
         async Task<bool> CorrectRequest(Item item,UniqueKey row){
             var fields=await SmartSearch.Build(item,services.GetRequiredService<PropertyParser>(),
-                services.GetRequiredService<StatParser>(),services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>());
+                services.GetRequiredService<StatParser>(),services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>(),
+                services.GetRequiredService<Sidekick.Common.Settings.ISettingsService>());
             capture.Body=null;
             await api.Search(item,fields);
             using var message=JsonDocument.Parse(capture.Body??throw new InvalidDataException("No native request"));

@@ -100,7 +100,8 @@ internal static partial class Check {
         async Task<(Item,List<TradeFilter>)> Editor(string text){
             var item=services.GetRequiredService<ItemParser>().ParseItem(text.ReplaceLineEndings("\r\n"));
             var fields=await SmartSearch.Build(item,services.GetRequiredService<PropertyParser>(),services.GetRequiredService<StatParser>(),
-                services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>());
+                services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>(),
+                services.GetRequiredService<Sidekick.Common.Settings.ISettingsService>());
             StatPlan.OpenEditor(item,fields);
             Is(!StatPlan.Flatten(fields).Any(f=>f is StatFilter or PseudoFilter&&f.Checked),"Editor opens with unchecked stats");
             return(item,fields);

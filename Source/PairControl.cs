@@ -8,8 +8,8 @@ namespace FacetLink;
 
 internal static class Release
 {
-    internal const string App="Facet 0.9.3";
-    internal const string Partner="Sidekick 2026.12.8";
+    internal const string App="Facet 0.9.4";
+    internal const string Partner="Sidekick 2026.12.9";
     internal const string Pair=App+"  ·  "+Partner;
 }
 

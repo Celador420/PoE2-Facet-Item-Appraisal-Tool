@@ -8,8 +8,8 @@ $root=(Get-Item (Join-Path $PSScriptRoot '../..')).FullName
 $workdir=Get-Item -LiteralPath $Work
 $prior=Get-Item -LiteralPath $Previous
 # Exactly one previous release. The publisher stages new values for each candidate.
-$version='0.9.2'
-$expectedPrevious='ead4fb700b49bb5051889274ad7c34ec83540b3e5ce20283f66373fcf83641d7'
+$version='0.9.3'
+$expectedPrevious='144cd73b61826b435457f0c622a81dda9ad28875fef8ccec02c54c9cc33e1f2b'
 if((Get-FileHash -LiteralPath $prior.FullName -Algorithm SHA256).Hash -ne $expectedPrevious){
     throw "Expected the verified Windows ZIP for Facet $version"
 }

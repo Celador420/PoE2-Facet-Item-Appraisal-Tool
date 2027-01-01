@@ -61,6 +61,25 @@ def native_scan(work,source,tools):
     assert_log(work/'Native.log','Native unique scan:')
 
 
+def stage_test_dependencies(stock,destination):
+    # The clean package build already staged two signed-range inputs. Verify
+    # every pre-existing entry before completing this private test directory.
+    stock,destination=plain(stock),plain(destination)
+    expected={'_data/poe2/en/'+name for name in ('stats.json','trade-stats.json')}
+    if destination.exists():
+        entries=[plain(p) for p in destination.rglob('*')]
+        require({p.relative_to(destination).as_posix() for p in entries if p.is_file()}==expected,
+                'Unexpected staged test dependencies.')
+        for name in expected:
+            require(sha(plain(stock/name))==sha(destination/name),'Staged trade dictionary differs from stock.')
+    def copy(src,dst):
+        if not os.path.exists(dst):
+            return shutil.copy2(src,dst)
+        require(sha(plain(src))==sha(plain(dst)),'Test dependency changed during staging.')
+        return dst
+    shutil.copytree(stock,destination,dirs_exist_ok=True,copy_function=copy)
+
+
 def build(work,source,old_zip,v,sk,notice,tools,total):
     out=work/'Output'
     setup,payload,kit,_=filenames(v,sk)
@@ -72,6 +91,7 @@ def build(work,source,old_zip,v,sk,notice,tools,total):
     assert_log(work/'Build.log','Verified installer','Verified portable package','Verified the local build')
     assert_log(work/'Build.log','Facet comparison checks passed:', 'Paired comparison checks passed:',
                'Paired filter coverage: 27 labels, 26 candidate sets.',
+               'Reduced modifier requests:', 'Reduction audit:', 'Saved session checks passed.',
                'Ritual cache checks passed.')
     share,=list((out/'Verification').glob('Share-*'))
     evidence=share/'Verification'
@@ -103,7 +123,7 @@ def build(work,source,old_zip,v,sk,notice,tools,total):
     # package.py checks that both the test and packaged Items DLL are identical.
     # Give this separate test host its own copy of the verified stock dependencies.
     packaged=share/'Sidekick add-on'
-    shutil.copytree(coin/'Vendor/Stock/current',packaged/'Vendor/Stock/current')
+    stage_test_dependencies(coin/'Vendor/Stock/current',packaged/'Vendor/Stock/current')
     invoke(work,packaged,'Catalogue.log',[coin/'Vendor/sdk/dotnet.exe','Tests/bin/Release/net10.0/Facet.Link.Tests.dll',
         '--verify-uniques',work/'UniqueCases.json'],420)
     assert_log(work/'Catalogue.log',f'Verified {total} exact unique trade requests offline')

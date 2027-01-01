@@ -84,20 +84,6 @@
     "DetailsId": "gatecrasher-runeforged-sturdy-crossbow"
   },
   {
-    "Name": "Gatecrasher",
-    "Base": "Sturdy Crossbow",
-    "Class": "Crossbows",
-    "Category": "weapon",
-    "DetailsId": "gatecrasher-sturdy-crossbow"
-  },
-  {
-    "Name": "Goldshaper",
-    "Base": "Construct Hammer",
-    "Class": "One Hand Maces",
-    "Category": "weapon",
-    "DetailsId": "goldshaper-construct-hammer"
-  },
-  {
     "Name": "Greentusk",
     "Base": "Runeforged Sanctuary Sword",
     "Class": "One Hand Swords",
@@ -145,6 +131,13 @@
     "Class": "Body Armours",
     "Category": "armour",
     "DetailsId": "pragmatism-maji-platemail"
+  },
+  {
+    "Name": "Pragmatism",
+    "Base": "Runemastered Explorer Armour",
+    "Class": "Body Armours",
+    "Category": "armour",
+    "DetailsId": "pragmatism-runemastered-explorer-armour"
   },
   {
     "Name": "Pragmatism",
@@ -210,13 +203,6 @@
     "DetailsId": "the-celestial-brace-runemastered-destroyer-mitts"
   },
   {
-    "Name": "The Fallen Formation",
-    "Base": "Runemastered Lamellar Mail",
-    "Class": "Body Armours",
-    "Category": "armour",
-    "DetailsId": "the-fallen-formation-runemastered-lamellar-mail"
-  },
-  {
     "Name": "The Hallowed Monarch",
     "Base": "Runemastered Lavish Crown",
     "Class": "Helmets",
@@ -271,13 +257,6 @@
     "Class": "Daggers",
     "Category": "weapon",
     "DetailsId": "winters-bite-runeforged-glass-shank"
-  },
-  {
-    "Name": "Zalatl's Ire",
-    "Base": "Condemned Talisman",
-    "Class": "Talismans",
-    "Category": "weapon",
-    "DetailsId": "zalatls-ire-condemned-talisman"
   },
   {
     "Name": "Zerphi's Serape",

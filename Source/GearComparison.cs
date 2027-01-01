@@ -40,7 +40,7 @@ internal static class GearComparison
             if((i.Augmented||i.SpecialBase)&&(m.Header.Contains('%')||l.Tag!=""||
                !Regex.IsMatch(l.Raw,@"\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)")||
                m.Def.Patterns.Count(p=>p.Fits(l))!=1))continue;
-            var exact=l.Terms.Any(t=>!t.Negate&&t.Trade.TryGetValue("explicit",out var ids)&&
+            var exact=l.Terms.Any(t=>(!t.Negate||Reduction.Is(l.Shape))&&t.Trade.TryGetValue("explicit",out var ids)&&
                 ids.Contains(l.TradeId)&&TradeFamily.Match(t.Ref,ids.ToHashSet())!=null);
             if(exact)verified.Add(l);
         }
@@ -81,7 +81,7 @@ internal static class GearComparison
             bool defence=kind is "Body Armour" or "Boots" or "Helmet" or "Gloves" or "Shield" or "Focus";
             bool accessory=kind is "Amulet" or "Ring" or "Belt" or "Quiver";
             bool weapon=i.BaseInfo!.Weapon&&kind is not ("Sceptre" or "Staff" or "Wand");
-            var id=l.Shape switch{
+            var id=(Reduction.Is(l.Shape)?l.Shape.Replace(" reduced "," increased "):l.Shape) switch{
                 "# to spirit"=>"3981240776",
                 "#% increased evasion rating" when defence||accessory=>defence?"124859000":"2106365538",
                 "#% increased armour" when defence||accessory=>defence?"1062208444":"2866361420",

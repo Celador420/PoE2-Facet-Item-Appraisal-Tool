@@ -1,17 +1,17 @@
-# Build Facet 0.9.3
+# Build Facet 0.9.4
 
-These steps are for developers rebuilding the paired app. Test upgrades from the **immediately preceding version only**. For 0.9.3 use the [0.9.2 Windows ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Sidekick-Facet-0.9.2-SK2026.12.8-Windows-x64.zip). The test verifies its SHA-256 before use.
+These steps are for developers rebuilding the paired app. Test upgrades from the **immediately preceding version only**. For 0.9.4 use the [0.9.3 Windows ZIP](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Sidekick-Facet-0.9.3-SK2026.12.8-Windows-x64.zip). The test verifies its SHA-256 before use.
 
 ## Prepare a clean checkout
 
-Download [Source-Facet-0.9.3-build-inputs.zip](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Source-Facet-0.9.3-build-inputs.zip) and compare it with the [published checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Verification-SHA256SUMS.txt). The expected SHA-256 is pinned in [Restore-Inputs.ps1](../Restore-Inputs.ps1). The previous [public 0.9.2 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.2/Verification-SHA256SUMS.txt) identify the original Windows ZIP used for upgrade tests. Keep test copies and working directories private.
+Download [Source-Facet-0.9.4-build-inputs.zip](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.4/Source-Facet-0.9.4-build-inputs.zip) and compare it with the [published checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.4/Verification-SHA256SUMS.txt). The expected SHA-256 is pinned in [Restore-Inputs.ps1](../Restore-Inputs.ps1). The previous [public 0.9.3 checksums](https://github.com/Celador420/PoE2-Facet-Item-Appraisal-Tool/releases/download/v0.9.3/Verification-SHA256SUMS.txt) identify the original Windows ZIP used for upgrade tests. Keep test copies and working directories private.
 
 Use Windows x64, PowerShell 7, a Microsoft-signed .NET 8 SDK with the Windows Desktop targeting pack and runtime, and 64-bit CPython 3.11 or newer from the Python Software Foundation. The portable tests also use Node.js with built-in WebSocket support, Microsoft Edge and the Microsoft C# compiler supplied with the Windows .NET Framework. Use short paths and fresh directories outside the checkout.
 
 From the root of the checkout in PowerShell, point the first command at the downloaded kit ZIP.
 
 ```powershell
-.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Source-Facet-0.9.3-build-inputs.zip" -Destination 'D:\FacetInputs'
+.\Restore-Inputs.ps1 -Archive "$HOME\Downloads\Source-Facet-0.9.4-build-inputs.zip" -Destination 'D:\FacetInputs'
 .\Build-Local.ps1 -Kit 'D:\FacetInputs' -Output 'D:\FacetBuild' -Portable
 ```
 
@@ -19,16 +19,18 @@ From the root of the checkout in PowerShell, point the first command at the down
 
 | Upstream archive | Cache location | Verification |
 | --- | --- | --- |
-| [Sidekick 2026.12.8](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v2026.12.8) | `Packages/Sidekick-windows-x64-Portable.zip` | [Publisher SHA-256](../Sidekick%20add-on/Verification/Publisher.json) and [verified source commit](https://github.com/Sidekick-Poe/Sidekick/commit/7b9dce288bbfcb5138f752be57651735d9d3767f) |
+| [Sidekick 2026.12.9](https://github.com/Sidekick-Poe/Sidekick/releases/tag/v2026.12.9) | `Packages/Sidekick-windows-x64-Portable.zip` | [Publisher SHA-256](../Sidekick%20add-on/Verification/Publisher.json) and [reviewed source commit](https://github.com/Sidekick-Poe/Sidekick/commit/43687217a31059adf127b0364c849af61951a457) |
 | [Microsoft .NET SDK 10.0.405](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) | `Sidekick add-on/Vendor/dotnet-sdk-10.0.405-win-x64.zip` | Microsoft SHA-512 and a Microsoft signature check on the extracted SDK executable |
+
+[Upstream.json](../Sidekick%20add-on/Verification/Upstream.json) records the source signature status. Sidekick 2026.12.9 was released with an unsigned source revision. The one-time [review record](../Build/Partner/partner_trust.py) pins the official release, Windows ZIP digest and length, commit, Git tree and compiled source inputs. Other upstream revisions still require a verified signature. The SHA-256 confirms the ZIP matches the published asset. It does not sign the upstream commit.
 
 The [input inventory](../build-inputs.json) pins every file by SHA-256. It includes game data 1.0.1.2.2, six embedded catalogue resources, stat mappings, offline fixtures and the selected upstream source files. The patch also checks the source files against their Git blob IDs. No active installation, personal profile, game login or live listing search is needed.
 
 ## Find the output
 
-- With `-Portable`, **Facet-Setup-0.9.3.exe** and the verified player ZIP appear at the top of the output folder. The installer embeds the exact tested ZIP. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
+- With `-Portable`, **Facet-Setup-0.9.4.exe** and the verified player ZIP appear at the top of the output folder. The installer embeds the exact tested ZIP. The portable build includes a private .NET 10.0.16 Windows Desktop runtime. It runs the offline catalogue, packaging, document, extraction and paired checks in a fresh directory under **Verification**.
 - Omit `-Portable` to build only the local development edition and run its integration checks. Read **Sidekick add-on/Verification/Bridge.log** and **Verification/App SHA256.txt** in the output.
-- The build also runs the two comparison suites on synthetic copies. They use the native editor and request serializer with local test handlers, isolate competing price reads and render the sign-in controls with a simulated session. No player account is needed. The installer tests exercise profile preservation with disposable fixtures.
+- The build also runs the two comparison suites on synthetic copies. They use the native editor and request serializer with local test handlers, isolate competing price reads and render the sign-in controls with a simulated session. No player account is needed. The installer tests exercise profile preservation with disposable fixtures. The reduced-modifier checks use the English trade catalogue from the pinned ZIP and constructed item copies. The build generates the same numeric sign table for the desktop and the editor. For an approximate match the editor can set a range only if the wording agrees across every candidate ID after accounting for capitalization and the sign. It keeps Sidekick’s warning and leaves selection to the player. A shared ID alone is insufficient. No live search is sent.
 - After exiting other copies, run `& 'D:\FacetBuild\App 0.4\Facet.exe' --sidekick` to launch the paired development edition. The historical **App 0.4** folder keeps older launchers working.
 - The release checksums identify one build. A new compilation can have different hashes. Share only the verified player installer or ZIP. Other directories contain tests and build inputs.
 
@@ -68,7 +70,7 @@ The release installer supports `--verify` to check its embedded ZIP without inst
 
 ```powershell
 $work = (Get-Item 'D:\FacetBuild\Verification\Share-*').FullName
-& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA' -Previous 'D:\Checks\Sidekick-Facet-0.9.2-SK2026.12.8-Windows-x64.zip'
+& 'D:\FacetBuild\Build\Setup\Test-Setup.ps1' -Work $work -Scratch 'D:\FacetQA' -Previous 'D:\Checks\Sidekick-Facet-0.9.3-SK2026.12.8-Windows-x64.zip'
 ```
 
 ## Verify paired updates

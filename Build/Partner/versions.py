@@ -85,20 +85,30 @@ def advance(root, previous, target, sk):
             zip_asset['name']==filenames(last,oldsk)[1], 'Release labels disagree.')
 
 
+def feature_title(v,feature):
+    # A subsequent feature or automatic Sidekick build must not inherit these notes.
+    return 'Reduced modifiers and login status' if feature and v=='0.9.4' else None
+
+
 def notes(v,sk,oldsk,feature):
     setup,portable,kit,checks=filenames(v,sk)
     labels=asset_labels(v,sk)
     link=f'{PUBLIC}/releases/download/v{v}/'
-    change=('**Fewer trade filters.** The paired editor and quick check share rules for all 27 ambiguous modifier labels in this catalogue. '
-            'For example, a verified jewel block roll no longer includes the shield alternative. '
-            'Uncertain matches keep their original choices.'
+    feature=feature_title(v,feature) is not None
+    change=('**Reduced modifiers.** Relics use the Sanctum trade filters. For a 5% reduction in monster speed, '
+            'the editor uses Max −5 to find 5% or stronger. Other item types use the sign of their own trade stat. '
+            'Penalties and benefits have different ranges. You can still edit either bound.'
             if feature else
             'This release refreshes the paired Sidekick integration and rechecks exact unique names and bases.')
-    details=('**Search defaults.** Split, Desecrated and Fractured start at **Any**. Corrupted and Mirrored keep their usual behaviour. '
-             'Saved preferences and manual choices still apply. Ctrl+D waits for you to press **Search**.\n\n'
-             '**Comparisons.** A two-roll magic charm can use both verified rolls in one optional comparison. '
-             'Resolved stats keep their connection to the original item for pricing. The search limit message only suggests signing in when you are signed out.'
+    details=('**Login.** The Items footer shows how long your saved session has left. Hover for the local expiry time. '
+             'After expiry, use **Session expired · Sign in**. Updating keeps the existing Windows profile.\n\n'
+             '**Sidekick.** Updated the paired item parser, rechecked unique searches and kept Ctrl+D manual. '
+             'The supported Desecrated and Fractured filters still start at Any unless you have saved a preference.'
              if feature else 'The paired catalogue has been checked against the native Sidekick parser and trade requests.')
+    if sk=='2026.12.9':
+        details+=('\n\nThe official Sidekick Windows ZIP matched the publisher’s SHA-256. '
+                  'The upstream source commit was unsigned. This pair uses the specifically reviewed revision '
+                  f'documented in the [build guide]({PUBLIC}/blob/v{v}/docs/BUILD.md).')
     return f"""## Facet {v} for Windows x64
 
 Choose one download. Both include Sidekick {sk}.
@@ -130,5 +140,6 @@ def describe(directory, v, sk, oldsk, feature):
     labels=asset_labels(v,sk)
     assets={name:{'sha256':sha(directory/name),'size':(directory/name).stat().st_size,
                   'label':labels[name]} for name in names}
-    return dict(title=f'Facet {v} · '+('Fewer trade filters' if feature else f'Sidekick {sk}'),
+    heading=feature_title(v,feature) or f'Sidekick {sk}'
+    return dict(title=f'Facet {v} · {heading}',
                 body=notes(v,sk,oldsk,feature),assets=assets)

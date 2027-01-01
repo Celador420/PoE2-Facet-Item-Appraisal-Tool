@@ -87,7 +87,7 @@ from pathlib import Path
 import sys,zipfile,tkinter
 if sys.version_info<(3,11):raise RuntimeError('Python 3.11 or newer is required')
 with zipfile.ZipFile(sys.argv[2],'x') as z:
-    for name in ('__main__','shared','partner','versions','checks','supplement','pipeline','release','review'):
+    for name in ('__main__','shared','partner','partner_trust','versions','checks','supplement','pipeline','release','review'):
         p=Path(sys.argv[1])/(name+'.py')
         data=p.read_bytes()
         compile(data,p.name,'exec')

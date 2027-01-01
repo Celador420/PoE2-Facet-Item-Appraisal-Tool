@@ -31,6 +31,7 @@ using TradeFilter=Sidekick.Game.Parser.Filters.Types.TradeFilter;
 internal static partial class Check
 {
     static AuthenticationState demoState=AuthenticationState.Unauthenticated;
+    static DateTimeOffset? testExpiry;
     static Action? loginChange;
     static object? UpdateLogin(object?[]? args,bool subscribe){
         if(subscribe)loginChange+=(Action)args![0]!;
@@ -43,8 +44,7 @@ internal static partial class Check
             "add_OnStateChanged"=>UpdateLogin(args,true),
             "remove_OnStateChanged"=>UpdateLogin(args,false),
             "GetCurrentState"=>Task.FromResult(demoState),
-            "GetExpiration"=>Task.FromResult<DateTimeOffset?>(demoState==AuthenticationState.Authenticated
-                ?DateTimeOffset.UtcNow.AddHours(30):null),
+            "GetExpiration"=>Task.FromResult(testExpiry),
             _=>throw new InvalidOperationException("Unexpected sign-in call "+(++loginCalls))
         }));
     }
@@ -54,12 +54,35 @@ internal static partial class Check
             System.Globalization.CultureInfo.CurrentUICulture=System.Globalization.CultureInfo.GetCultureInfo("en-US");
             foreach(var state in new[]{AuthenticationState.Unauthenticated,AuthenticationState.Authenticated,AuthenticationState.InProgress}){
                 demoState=state;
+                testExpiry=state==AuthenticationState.Authenticated?DateTimeOffset.UtcNow.AddHours(30):null;
                 await using var renderer=new HtmlRenderer(services,services.GetRequiredService<ILoggerFactory>());
                 var markup=await renderer.Dispatcher.InvokeAsync(async()=>
                     (await renderer.RenderComponentAsync<AuthenticationStatus>()).ToHtmlString());
                 Is(markup.Contains("Sign in for more filters")== (state==AuthenticationState.Unauthenticated)
                     &&loginCalls==0,"Optional sign-in shown only when signed out");
-                if(state==AuthenticationState.Authenticated)Is(markup.Contains("29:")||markup.Contains("30:"),"Full session duration visible");
+                if(state==AuthenticationState.Authenticated)
+                    Is(markup.Contains("30:00 left")&&markup.Contains("Saved in your Windows profile until"),"Saved login shows remaining time and local deadline");
+            }
+            demoState=AuthenticationState.Unauthenticated;
+            testExpiry=DateTimeOffset.UtcNow.AddMinutes(-1);
+            await using(var renderer=new HtmlRenderer(services,services.GetRequiredService<ILoggerFactory>())){
+                await renderer.Dispatcher.InvokeAsync(async()=>{
+                    var view=await renderer.RenderComponentAsync<AuthenticationStatus>();
+                    Is(view.ToHtmlString().Contains("Session expired"),"Existing expired session distinguished from first use");
+                    demoState=AuthenticationState.InProgress;
+                    loginChange?.Invoke();
+                    Is(!view.ToHtmlString().Contains("Session expired"),"Do not offer another login while signing in");
+                    testExpiry=DateTimeOffset.UtcNow.AddMinutes(120);
+                    demoState=AuthenticationState.Authenticated;
+                    loginChange?.Invoke();
+                    Is(view.ToHtmlString().Contains("02:00 left"),"Login refresh on the open panel");
+                    testExpiry=null;
+                    loginChange?.Invoke();
+                    Is(view.ToHtmlString().Contains("Authenticated")&&!view.ToHtmlString().Contains("left)"),"No cached countdown for missing expiry");
+                    demoState=AuthenticationState.Unauthenticated;
+                    loginChange?.Invoke();
+                    Is(view.ToHtmlString().Contains("Sign in for more filters"),"Clean profile has no expiry warning");
+                });
             }
             demoState=AuthenticationState.Unauthenticated;
             await using(var renderer=new HtmlRenderer(services,services.GetRequiredService<ILoggerFactory>())){
@@ -75,6 +98,7 @@ internal static partial class Check
                 });
             }
             Is(loginChange==null&&loginCalls==0,"Hint unsubscribed and never initiated authentication");
+            Console.WriteLine("Saved session checks passed.");
         }finally{System.Globalization.CultureInfo.CurrentUICulture=saved;}
     }
     static async Task FilterChecks(IServiceProvider services,string file)
@@ -89,7 +113,8 @@ internal static partial class Check
             services.GetRequiredService<ICurrentGameLanguage>(),capture,leagues);
         var samples=JsonSerializer.Deserialize<Dictionary<string,RingCase>>(File.ReadAllText(file))!;
         Task<List<TradeFilter>> Build(Item item)=>SmartSearch.Build(item,services.GetRequiredService<PropertyParser>(),
-            services.GetRequiredService<StatParser>(),services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>());
+            services.GetRequiredService<StatParser>(),services.GetRequiredService<PseudoParser>(),services.GetRequiredService<TradeFilterParser>(),
+                services.GetRequiredService<Sidekick.Common.Settings.ISettingsService>());
         async Task<string> Payload(Item item,List<TradeFilter> filters){
             capture.Body=null;
             await api.Search(item,filters);
@@ -240,13 +265,14 @@ internal static partial class Check
                         Is(block.EnumerateObject().Select(t=>t.Name).Order().SequenceEqual(["corrupted","mirrored"])&&misc.Length==2,
                             name+" only corruption and mirroring remain excluded");
                         var flags=All().OfType<TriStatePropertyFilter>().Where(f=>f is SplitFilter or FracturedFilter or DesecratedFilter).ToArray();
-                        Is(flags.Length==3&&flags.All(f=>f.Checked==null),name+" three omitted restrictions");
-                        foreach(var f in flags)f.Checked=f is not SplitFilter;
+                        Is(flags.Length==2&&flags.OfType<DesecratedFilter>().Count()==1&&flags.OfType<FracturedFilter>().Count()==1&&
+                           flags.All(f=>f.Checked==null),name+" two optional restrictions, no unsupported PoE 2 split");
+                        foreach(var f in flags)f.Checked=f is DesecratedFilter;
                         using(var edited=JsonDocument.Parse(await Payload(item,filters))){
                             var manualFlags=edited.RootElement.GetProperty("query").GetProperty("filters").GetProperty("misc_filters").GetProperty("filters");
-                            Is(manualFlags.GetProperty("split").GetProperty("option").GetString()=="false"&&
+                            Is(!manualFlags.TryGetProperty("split",out _)&&
                                manualFlags.GetProperty("desecrated").GetProperty("option").GetString()=="true"&&
-                               manualFlags.GetProperty("fractured_item").GetProperty("option").GetString()=="true",name+" manual Yes and No sent");
+                               manualFlags.GetProperty("fractured_item").GetProperty("option").GetString()=="false",name+" manual Yes and No sent");
                         }
                         foreach(var f in flags)f.Checked=null;
                         foreach(var f in misc)f.Checked=null;
@@ -321,6 +347,7 @@ internal static partial class Check
             }
         }
         await FamilyChecks(services,seen,Build,Payload);
+        await ReducedChecks(services,Build,Payload);
         await GuardChecks(services,samples);
         Console.WriteLine($"Paired comparison checks passed: {passes}.");
     }

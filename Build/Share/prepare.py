@@ -35,7 +35,14 @@ def setup(w):
         if s.startswith('Data\\'): copy(orig,w/s,h.lower())
     require(len(names)==9,'Incomplete Facet release')
     copy(link/'Sidekick + Facet.ico',w/'Combined.ico','25249eb2d949c2f1c7c6d1bf584c3d5269d6c43d69ccc8f16a63a01199ec0b24')
-    for p in (app/'Source').glob('*.cs'):stage(p.relative_to(app))
+    for p in (app/'Source').glob('*.cs'):
+        if p.name!='ReductionTable.g.cs':stage(p.relative_to(app))
+    # Rebuild the signed stat table in this clean tree from the same
+    # publisher-verified dictionaries. No build tooling ships to players.
+    for p in ('Build/Partner/partner_trust.py','Sidekick add-on/Verification/Publisher.json',
+              'Sidekick add-on/Vendor/Stock/current/_data/poe2/en/stats.json',
+              'Sidekick add-on/Vendor/Stock/current/_data/poe2/en/trade-stats.json'):
+        stage(p)
     for data in ('manifest.json','crafting.json','patterns.json','variants.json','options.json','examples.json'):
         stage('Catalogues/Data/'+data)
     stage('Source/app.manifest')
@@ -54,6 +61,8 @@ def setup(w):
             stage('Sidekick add-on/Vendor/Source/'+item['path'])
     sub=w/'Sidekick add-on'
     subprocess.run([sys.executable,'-B','-X','utf8','Build/stage.py'],cwd=sub,check=True)
+    require(digest(w/'Source/ReductionTable.g.cs')==digest(app/'Source/ReductionTable.g.cs'),
+            'Portable and development trade dictionaries differ')
     for p in [sub/'Build/Module/Sidekick.Modules.Items.csproj',sub/'Tests/Facet.Link.Tests.csproj']:
         s=p.read_text('utf-8-sig')
         s,n=re.subn('<Stock>[^<]+</Stock>',lambda m:'<Stock>'+str(link/'Vendor/Stock/current')+'</Stock>',s)

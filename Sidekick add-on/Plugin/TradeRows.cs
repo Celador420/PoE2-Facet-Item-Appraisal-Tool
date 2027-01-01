@@ -12,7 +12,7 @@ namespace Sidekick.Modules.Items.FacetLink;
 // One checked line can generate several API terms. Replace a row only when
 // the independent evidence and the complete set of native alternatives agree.
 // Never mutate the parsed item, a shared definition or a settings object.
-internal static class TradeRows
+internal static partial class TradeRows
 {
     // A narrowed filter is still the same line on this exact item. Evidence
     // compares those references so that an unrelated extra roll is detected.
@@ -62,8 +62,10 @@ internal static class TradeRows
                 if(list[k] is ExpandableFilter g){Visit(g.Filters);continue;}
                 if(list[k] is not StatFilter row||row.Stat is not {Category:StatCategory.Explicit,HasTradeSupport:true} s||
                    s.Definitions.Count==0||string.IsNullOrWhiteSpace(s.Text)||
-                   s.Definitions.Any(d=>d.MatchedFuzzily||d.Negate||d.TradeIds is not {Count:>0})||
+                   s.Definitions.Any(d=>d.MatchedFuzzily||d.Negate&&!Reduction.Is(d.Text)||d.TradeIds is not {Count:>0})||
                    s.Values.Any(v=>!double.IsFinite(v)))continue;
+                if(s.Definitions.Any(d=>d.Negate)&&
+                   (s.Values is not [<0]||s.Definitions.Any(d=>!d.Negate||d.Pattern?.IsMatch(s.Text)!=true)))continue;
                 var candidates=s.Definitions.SelectMany(d=>d.TradeIds!).Distinct().ToArray();
                 var ids=candidates.Where(id=>id.StartsWith("explicit.",StringComparison.Ordinal)).ToHashSet();
                 bool relic=answer==null&&item.ItemClass.Type==ItemClass.SanctumRelic&&item.Properties.Rarity!=Rarity.Unique;
@@ -77,8 +79,8 @@ internal static class TradeRows
                     if(family==null||s.Definitions.Any(d=>!family.Accepts(d.Text))||candidates.Any(t=>t.Contains('#')))continue;
                     if(answer==null)id=Intrinsic(item,s,family);
                     else{
-                        if(s.Values is not [>0])continue;
-                        var matches=answer.Resolved!.Where(r=>r.Value==s.Values[0]&&ids.Contains(r.StatId)&&
+                        if(s.Values.Count!=1||s.Values[0]==0||s.Values[0]<0&&!s.Definitions.All(d=>d.Negate))continue;
+                        var matches=answer.Resolved!.Where(r=>r.Value==Math.Abs(s.Values[0])&&ids.Contains(r.StatId)&&
                             string.Equals(r.Label.Trim(),s.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToArray();
                         id=matches.Length==1?matches[0].StatId:null;
                     }
@@ -106,9 +108,9 @@ internal static class TradeRows
                defs[0].Text==defs[1].Text||defs[0].Text.Replace("Area","Map")!=defs[1].Text.Replace("Area","Map")||
                defs.Any(d=>d.Value!=def.Value||d.Lines!=def.Lines||d.Pattern?.IsMatch(s.Text)!=true))return null;
         }
-        var stat=new ResolvedStat(s,relic?StatCategory.Sanctum:s.Category){
+        var stat=new ResolvedStat(Original(s),relic?StatCategory.Sanctum:s.Category){
             LineIndex=s.LineIndex,BlockIndex=s.BlockIndex,Values=[..s.Values],
-            Definitions=[new(){Text=def.Text,TradeIds=[id],Lines=def.Lines,Value=def.Value,
+            Definitions=[new(){Text=def.Text,TradeIds=[id],Lines=def.Lines,Value=def.Value,Negate=def.Negate,
                 Pattern=def.Pattern,AnnointRecipeIngredientIds=def.AnnointRecipeIngredientIds}]
         };
         var exact=new StatFilter(stat,item.Game){
@@ -141,7 +143,18 @@ internal static class TradeRows
         var def=s.Definitions[0];
         if(def.Pattern!=null&&!def.Pattern.IsMatch(s.Text))return null;
         double? roll=s.Values.Count switch{0=>def.Value,1=>s.Values[0],_=>null};
-        if(s.Values.Count>1||roll!=null&&(!double.IsFinite(roll.Value)||roll<=0))return null;
+        if(s.Values.Count>1||roll!=null&&!double.IsFinite(roll.Value))return null;
+        if(def.Negate&&roll<0&&Reduction.Is(def.Text)){
+            // Restrict only when the item itself identifies the meaning.
+            if(family.Label=="#% increased Duration"){
+                if(kind==ItemClass.Charms)return "explicit.stat_2541588185";
+                if(kind is ItemClass.LifeFlask or ItemClass.ManaFlask)return "explicit.stat_1256719186";
+            }
+            if(family.Label=="#% increased Attack Speed"&&kind is ItemClass.Gloves or ItemClass.Quiver)
+                return "explicit.stat_681332047";
+            return null;
+        }
+        if(roll<=0)return null;
         var label=family.Label;
         if(kind==ItemClass.Gloves&&rarity!=Rarity.Unique&&label=="#% increased Attack Speed"&&roll>0)
             return "explicit.stat_681332047";

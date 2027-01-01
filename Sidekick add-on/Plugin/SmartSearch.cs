@@ -2,6 +2,9 @@ using FacetLink;
 using Microsoft.Extensions.DependencyInjection;
 using Sidekick.Apis.Poe.Trade.Filters;
 using Sidekick.Game;
+using Sidekick.Game.Enums;
+using Sidekick.Common.Settings;
+using Sidekick.Game.Parser.Properties.Definitions;
 using Sidekick.Game.Parser;
 using Sidekick.Game.Parser.Filters.Types;
 using Sidekick.Game.Parser.Items;
@@ -15,7 +18,7 @@ namespace Sidekick.Modules.Items.FacetLink;
 internal static class SmartSearch
 {
     internal static async Task<List<TradeFilter>> Build(Item item, PropertyParser properties,
-        StatParser stats, PseudoParser pseudo, TradeFilterParser trade){
+        StatParser stats, PseudoParser pseudo, TradeFilterParser trade, ISettingsService preferences){
         var filters=new List<TradeFilter>();
         void Append(IEnumerable<TradeFilter> source){
             if(filters.Count>0)filters.Add(new SeparatorFilter());
@@ -25,12 +28,26 @@ internal static class SmartSearch
             }
             if(filters.Count>0&&filters[^1] is SeparatorFilter)filters.RemoveAt(filters.Count-1);
         }
-        Append(await properties.GetFilters(item));
+        var props=await properties.GetFilters(item);
+        // 2026.12.9 tests "not Rare OR not Magic", so it never supplies
+        // this PoE 2 control. Leave native versions that do supply it alone.
+        if(FacetSession.Connected&&item.Game==GameType.Poe2&&item.Properties.Rarity is Rarity.Magic or Rarity.Rare&&
+           !StatPlan.Flatten(props).OfType<DesecratedFilter>().Any()&&
+           props.OfType<ExpandableFilter>().FirstOrDefault(g=>g.Filters.Any(f=>f is FracturedFilter)) is {} misc){
+            var field=new DesecratedFilter{
+                Text=properties.GetDefinition<DesecratedProperty>().Label,
+                AutoSelectSettingKey=$"Trade_Filter_{nameof(DesecratedProperty)}_{item.Game.GetValueAttribute()}"
+            };
+            await field.Initialize(item,preferences);
+            misc.Filters.Add(field);
+        }
+        Append(props);
         Append(await stats.GetFilters(item));
         Append(await pseudo.GetFilters(item));
         Append(await trade.GetFilters(item));
         StatPlan.ComparisonDefaults(item,filters);
         StatPlan.ResolveClassStats(item,filters);
+        await TradeRows.InitializeReductions(item,filters,preferences);
         return filters;
     }
     private static bool Same(string? x,string? y)=>!string.IsNullOrWhiteSpace(x)&&
@@ -101,7 +118,7 @@ internal sealed class QuickPricing(IServiceScopeFactory scopes,FacetInbox inbox)
             if(item==null||!Current())return new(id,AskState.Manual,Reason:AskReason.CheckItem);
             var filters=await SmartSearch.Build(item,provider.GetRequiredService<PropertyParser>(),
                 provider.GetRequiredService<StatParser>(),provider.GetRequiredService<PseudoParser>(),
-                provider.GetRequiredService<TradeFilterParser>()).ConfigureAwait(false);
+                provider.GetRequiredService<TradeFilterParser>(),provider.GetRequiredService<ISettingsService>()).ConfigureAwait(false);
             if(!Current()||!SmartSearch.Prepare(item,filters,raw,out var adjusted,out var plan))return new(id,AskState.Manual,Reason:AskReason.Stats);
             var props=item.Properties;
             // Do not spend a request on a comparison that cannot possibly support

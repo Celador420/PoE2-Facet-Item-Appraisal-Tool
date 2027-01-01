@@ -10,6 +10,7 @@ internal sealed record TradeFamily(string Label, string First, string Second, st
     internal bool Accepts(string text){
         var t=text.Trim().TrimStart('+').ReplaceLineEndings("\n");
         if(t==Label)return true;
+        if(Reduction.Is(t)&&t.Replace(" reduced "," increased ",StringComparison.Ordinal)==Label)return true;
         return Label switch{
             "Has # Charm Slot"=>t=="Has # Charm Slots",
             "Dazes on Hit"=>t=="#% chance to Daze on Hit",
